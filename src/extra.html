@@ -67,6 +67,11 @@
 .tok.wp.pick svg,.tok.bp.pick svg{animation:hop 1s ease-in-out infinite}
 .tok.sel2::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 5px var(--sun),0 0 18px 6px rgba(255,210,63,.8)}
 .goal.top{top:0;bottom:auto;background:repeating-linear-gradient(135deg,rgba(255,210,63,.35) 0 10px,transparent 10px 20px)}
+#zoom{background:rgba(36,69,42,.55)}
+#zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
+#zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}
+@keyframes zin{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.stk:not(.no){cursor:pointer}
 </style>
 <section id="wardrobe" class="view">
   <div class="bar"><button class="round" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3b8f3a"/></svg></button><h2>Dress up</h2><span style="width:52px"></span></div>
@@ -93,6 +98,7 @@
   <div class="rareprize" id="rarePrize"></div>
   <button class="go" id="eggDone" style="display:none">Yay! ▶</button>
 </div></div>
+<div class="ov" id="zoom"><div id="zoomBig"></div></div>
 <div class="ov" id="duelEnd"><div class="card">
   <div class="prize" id="deIcon" style="animation:inn .6s backwards,jig 1.4s .6s ease-in-out infinite"></div>
   <p id="deMsg"></p>

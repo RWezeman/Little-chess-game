@@ -1,6 +1,6 @@
 {
 const $=id=>document.getElementById(id);
-const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
+const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
 const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
 
 // ---- piece drawings (with dress-up) ----
@@ -70,8 +70,8 @@ $("openWard").onclick=()=>show("wardrobe");
 $("backLv").onclick=()=>{renderLevels();show("levels")};
 
 function renderHome(){
- $("worlds").innerHTML=WORLDS.map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
-  return `<button class="world${done?" done":""}${s||"RB".includes(w.id)?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1?" two":""}">${[...w.ic].map(mine).join("")}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
+ $("worlds").innerHTML=ORDER.map(id=>WORLDS.find(w=>w.id===id)).map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
+  return `<button class="world${done?" done":""}${s||w.id==="R"||w.id==="B"?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1?" two":""}">${[...w.ic].map(mine).join("")}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
  $("worlds").querySelectorAll(".world").forEach(b=>b.onclick=()=>{W=WORLDS.find(w=>w.id===b.dataset.w);renderLevels();show("levels")});
  $("modeRace").querySelector(".ic").innerHTML=piece("P",{})+PAWN;
  $("modeMon").querySelector(".ic").innerHTML=piece("P",{hat:look.hat,col:look.col})+piece("R",{evil:1});
@@ -94,7 +94,10 @@ function renderLevels(){
 }
 function renderBook(){const o=owned(),e=eggsEarned();
  $("bookGrid").innerHTML=STICK.slice(0,Math.min(STICK.length,tot)).map((x,i)=>o.has(i)?`<div class="stk">${x}</div>`:`<div class="stk no">?</div>`).join("")
-  +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("")}
+  +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
+ $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")))}
+function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare);z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
+$("zoom").onclick=()=>$("zoom").classList.remove("on");
 
 // ---- dress up ----
 function renderWardrobe(){const ts=totalStars();
