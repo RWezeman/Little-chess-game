@@ -17,3 +17,6 @@ function moves(lv,s){var out=[],occ=s.stars.concat(s.pawns);s.ps.forEach(functio
 function skey(lv,s){return (s.d%lv.speed)+"|"+s.ps.join()+"|"+s.stars.slice().sort().join()+"|"+s.pawns.slice().sort().join()}
 function solve(lv){var s0={ps:lv.start,stars:lv.stars,pawns:lv.pawns,d:0},q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;
  while(h<q.length&&h<400000){var s=q[h++];if(s.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;if(r.won)return r.d;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return -1}
+// best next move from a position (for the hint button): returns [piece, square] or null
+function bestMove(lv,s0){s0=Object.assign({},s0);var q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;s0.first=null;
+ while(h<q.length&&h<400000){var s=q[h++];if(s.d-s0.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;r.first=s.first||ms[k];if(r.won)return r.first;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return null}

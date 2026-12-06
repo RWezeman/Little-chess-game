@@ -1,0 +1,101 @@
+
+<style>
+/* map path */
+.mapwrap{flex:1;overflow-y:auto;width:100%;display:flex;justify-content:center}
+.map{position:relative;width:min(520px,100%);flex:none}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #3b8f3a;font-size:30px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.node .st{font-size:13px;color:#e0a800;letter-spacing:1px;min-height:14px}
+.node.lock{background:#e3eedb;color:#a8bba3;box-shadow:0 5px 0 #b6c9ae;font-size:22px}
+.node.next{background:var(--sun);box-shadow:0 5px 0 #c99a00}
+.node.pawnlv{background-image:radial-gradient(circle at 80% 16%,#ffb3ad 0 7px,transparent 8px)}
+.node.trophy{background:#fff7d1;box-shadow:0 5px 0 #c99a00;font-size:38px}
+.node.trophy.dim{filter:grayscale(1);opacity:.5}
+.me-on-map{position:absolute;width:64px;height:64px;margin:-100px 0 0 -32px;pointer-events:none;animation:hop2 1.2s ease-in-out infinite}
+.me-on-map svg{width:100%;height:100%;filter:drop-shadow(0 4px 2px rgba(0,0,0,.2))}
+@keyframes hop2{50%{transform:translateY(-8px)}}
+.world.done{box-shadow:0 0 0 4px var(--sun),0 6px 0 #c99a00}
+.world .cup{position:absolute;top:-10px;left:-6px;font-size:30px}
+/* hint */
+.round.hintb{background:#fff7d1}
+.cell.hint::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 6px #ff9f1c,0 0 22px 8px rgba(255,159,28,.8);animation:pulse .8s ease-in-out infinite;z-index:1}
+@keyframes pulse{50%{transform:scale(.85)}}
+/* modes + wardrobe buttons */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%)}
+.mode{background:#fff;border-radius:24px;padding:12px 8px;box-shadow:0 6px 0 #c99a00;font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mode .ic{height:64px;display:flex}
+.mode .ic svg{height:100%;width:auto;aspect-ratio:1;margin:0 -8px}
+.mode small{font-size:14px;color:#5a7a5d}
+.homebtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;flex:none}
+/* wardrobe */
+#wardrobe .hero{width:min(46vw,210px);aspect-ratio:1;flex:none}
+#wardrobe .hero svg{width:100%;height:100%;filter:drop-shadow(0 8px 4px rgba(0,0,0,.18))}
+.shelf{width:min(560px,100%);padding:0 14px 24px;overflow-y:auto;flex:1}
+.shelf h3{margin:10px 4px 6px;color:#fff;text-shadow:0 2px 0 #3b8f3a;font-size:20px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px}
+.item{aspect-ratio:1;border-radius:18px;background:#fff;box-shadow:0 4px 0 #3b8f3a;display:grid;place-items:center;position:relative;padding:6px}
+.item svg{width:100%;height:100%}
+.item.on{box-shadow:0 0 0 4px var(--sun),0 4px 0 #c99a00}
+.item.lock{background:#e3eedb;box-shadow:0 4px 0 #b6c9ae}
+.item.lock>*{opacity:.25}
+.item .need{position:absolute;inset:auto 0 4px;font-size:13px;font-weight:800;color:#5a7a5d;opacity:1;text-align:center}
+.swatch{width:70%;height:70%;border-radius:50%;border:4px solid #24452a}
+#wardTitle{color:#fff;text-shadow:0 2px 0 #3b8f3a;margin:0;font-size:18px}
+/* rare stickers */
+.stk.rare{background:radial-gradient(#fff7d1,#ffd23f);box-shadow:0 4px 0 #c99a00,0 0 14px #ffe26b}
+.bookh{grid-column:1/-1;color:#fff;text-shadow:0 2px 0 #3b8f3a;font-size:20px;margin:6px 0 0}
+/* egg */
+.egg{width:180px;height:200px;margin:0 auto;cursor:pointer;animation:eggw 1.2s ease-in-out infinite;transform-origin:50% 90%}
+.egg.hit{animation:eggh .3s}
+@keyframes eggw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes eggh{30%{transform:rotate(-16deg) scale(1.05)}70%{transform:rotate(16deg)}}
+.rareprize{font-size:120px;line-height:1.1;display:none;animation:inn .7s cubic-bezier(.2,1.6,.4,1),jig 1.4s .8s ease-in-out infinite;filter:drop-shadow(0 0 18px #ffd23f)}
+/* setup + duel */
+#setup{justify-content:flex-start;gap:12px;overflow-y:auto;padding-bottom:24px}
+.opt{width:min(460px,92%);background:#fff;border-radius:24px;box-shadow:0 6px 0 #3b8f3a;padding:12px 16px;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:800;text-align:left;flex:none}
+.opt .ic{width:64px;height:64px;flex:none;display:grid;place-items:center;font-size:44px}
+.opt .ic svg{width:100%;height:100%}
+.opt small{display:block;font-size:15px;color:#5a7a5d;font-weight:600}
+.opt.on{box-shadow:0 0 0 4px var(--sun),0 6px 0 #c99a00}
+.setlabel{color:#fff;text-shadow:0 2px 0 #3b8f3a;font-size:20px;margin:6px 0 -4px;flex:none}
+.sizes{display:flex;gap:12px;flex:none}
+.size{width:74px;height:74px;border-radius:20px;background:#fff;box-shadow:0 5px 0 #3b8f3a;font-size:24px;font-weight:800}
+.size.on{background:var(--sun);box-shadow:0 5px 0 #c99a00}
+.turn{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:4px 16px;font-size:20px;font-weight:800;box-shadow:0 4px 0 #3b8f3a}
+.turn svg{width:34px;height:34px}
+.turn.b{background:#3a3550;color:#fff;box-shadow:0 4px 0 #1d1a2b}
+.tok.wp.pick svg,.tok.bp.pick svg{animation:hop 1s ease-in-out infinite}
+.tok.sel2::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 5px var(--sun),0 0 18px 6px rgba(255,210,63,.8)}
+.goal.top{top:0;bottom:auto;background:repeating-linear-gradient(135deg,rgba(255,210,63,.35) 0 10px,transparent 10px 20px)}
+</style>
+<section id="wardrobe" class="view">
+  <div class="bar"><button class="round" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3b8f3a"/></svg></button><h2>Dress up</h2><span style="width:52px"></span></div>
+  <div class="hero" id="hero"></div>
+  <p id="wardTitle"></p>
+  <div class="shelf"><h3>Hats</h3><div class="items" id="hats"></div><h3>Colours</h3><div class="items" id="cols"></div></div>
+</section>
+<section id="setup" class="view">
+  <div class="bar"><button class="round" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3b8f3a"/></svg></button><h2 id="setTitle"></h2><span style="width:52px"></span></div>
+  <div id="setBody" style="display:contents"></div>
+  <button class="go" id="setGo" style="width:min(460px,92%);flex:none;margin-top:6px">Play ▶</button>
+</section>
+<section id="duel" class="view">
+  <div class="bar">
+    <button class="round" id="duelBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="#3b8f3a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="turn" id="turn"></div>
+    <button class="round" id="duelUndo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7H5V3M5.5 7.5A8 8 0 1 1 4 13" stroke="#3b8f3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="stage"><div class="board" id="dboard"></div></div>
+</section>
+<div class="ov" id="eggOv"><div class="card">
+  <p id="eggMsg">A mystery egg! Tap it!</p>
+  <div class="egg" id="egg"></div>
+  <div class="rareprize" id="rarePrize"></div>
+  <button class="go" id="eggDone" style="display:none">Yay! ▶</button>
+</div></div>
+<div class="ov" id="duelEnd"><div class="card">
+  <div class="prize" id="deIcon" style="animation:inn .6s backwards,jig 1.4s .6s ease-in-out infinite"></div>
+  <p id="deMsg"></p>
+  <button class="go" id="deAgain">Play again</button>
+  <button class="go alt" id="deHome">Home</button>
+</div></div>
