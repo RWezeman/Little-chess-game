@@ -68,6 +68,14 @@
 .tok.sel2::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 5px var(--sun),0 0 18px 6px rgba(255,210,63,.8)}
 .goal.top{top:0;bottom:auto;background:repeating-linear-gradient(135deg,rgba(255,210,63,.35) 0 10px,transparent 10px 20px)}
 .tok.star.tag svg{width:96%;height:96%;animation:none}
+.tabs{display:flex;background:rgba(255,255,255,.55);border-radius:999px;padding:5px;gap:4px;flex:none}
+.tab{border-radius:999px;padding:8px 16px;font-size:18px;font-weight:800;background:transparent;color:#2e5a33}
+.tab.on{background:#fff;box-shadow:0 3px 0 #3b8f3a}
+.tabnote{margin:-4px 16px 0;color:#fff;text-shadow:0 1px 0 #3b8f3a;text-align:center;font-size:16px;max-width:520px;flex:none}
+.tabnote:empty{display:none}
+.cell.danger{background-image:repeating-linear-gradient(45deg,rgba(240,50,40,.5) 0 7px,transparent 7px 14px)}
+.tok.enemy svg{width:86%;height:86%}
+.info{overflow:hidden;text-overflow:ellipsis}
 #zoom{background:rgba(36,69,42,.55)}
 #zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
 #zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}

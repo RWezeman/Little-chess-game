@@ -1,6 +1,6 @@
 {
 const $=id=>document.getElementById(id);
-const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
+const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
 const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
 
 // ---- piece drawings (with dress-up) ----
@@ -106,9 +106,13 @@ $("openBook").onclick=()=>show("book");
 $("openWard").onclick=()=>show("wardrobe");
 $("backLv").onclick=()=>{renderLevels();show("levels")};
 
+let TAB="first";try{TAB=localStorage.getItem("lcg_tab")||"first"}catch(e){}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;try{localStorage.setItem("lcg_tab",TAB)}catch(e){}sPick();renderHome()});
 function renderHome(){
- $("worlds").innerHTML=ORDER.map(id=>WORLDS.find(w=>w.id===id)).map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
-  return `<button class="world${done?" done":""}${s||w.id==="R"||w.id==="B"?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1?" two":""}">${[...w.ic].map(mine).join("")}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
+ $("tabNote").textContent=TAB==="next"?"Watch out! The dark pieces stand still, but they catch any piece of yours they can reach, unless a friend protects it.":"";
+ $("worlds").innerHTML=(TAB==="next"?NORDER:ORDER).map(id=>WORLDS.find(w=>w.id===id)).map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
+  return `<button class="world${done?" done":""}${s||w.id==="R"||w.id==="B"||w.id==="NS"?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1||w.eic?" two":""}">${[...w.ic].map(mine).join("")}${w.eic?piece(w.eic,{evil:1}):""}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
  $("worlds").querySelectorAll(".world").forEach(b=>b.onclick=()=>{W=WORLDS.find(w=>w.id===b.dataset.w);renderLevels();show("levels")});
  $("modeRace").querySelector(".ic").innerHTML=piece("P",{})+PAWN;
  $("modeMon").querySelector(".ic").innerHTML=piece("P",{hat:look.hat,col:look.col})+piece("R",{evil:1});
@@ -121,7 +125,7 @@ function renderLevels(){
  const pts=[];for(let i=0;i<=N;i++){const p=pos(i);pts.push(p.x+","+p.y)}
  const allDone=done.filter(Boolean).length>=N;
  let h=`<div class="map" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="2 16" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/></svg>`;
- W.levels.forEach((s,i)=>{const p=pos(i),st=done[i]||0,lock=i>fo+1,nx=i===fo,pw=(s.split("|")[3]||"").trim();
+ W.levels.forEach((s,i)=>{const p=pos(i),st=done[i]||0,lock=i>fo+1,nx=i===fo,pw=!W.nl&&(s.split("|")[3]||"").trim();
   h+=`<button class="node${lock?" lock":""}${nx?" next":""}${pw?" pawnlv":""}" data-i="${i}" style="left:${p.x}%;top:${p.y}px" ${lock?"disabled":""}>${lock?"🔒":i+1}<span class="st">${"★".repeat(st)}</span></button>`});
  const tp=pos(N);h+=`<div class="node trophy${allDone?"":" dim"}" style="left:${tp.x}%;top:${tp.y}px">🏆</div>`;
  const me=pos(Math.min(fo,N-1));h+=`<div class="me-on-map" style="left:${me.x}%;top:${me.y}px">${[...W.ic].slice(0,1).map(mine).join("")}</div></div>`;
@@ -130,7 +134,7 @@ function renderLevels(){
  requestAnimationFrame(()=>{const g=$("lvGrid");g.scrollTop=me.y-g.clientHeight/2});
 }
 function renderBook(){const o=owned(),e=eggsEarned();
- $("bookGrid").innerHTML=STICK.slice(0,Math.min(STICK.length,tot)).map((x,i)=>o.has(i)?`<div class="stk">${x}</div>`:`<div class="stk no">?</div>`).join("")
+ $("bookGrid").innerHTML=[...o].sort((a,b)=>a-b).map(i=>`<div class="stk">${STICK[i]}</div>`).join("")+`<div class="stk no">?</div>`.repeat(Math.max(0,Math.min(STICK.length,tot)-o.size))
   +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
  $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")))}
 function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare);z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
@@ -151,6 +155,7 @@ function renderWardrobe(){const ts=totalStars();
 function place(el,i,n,instant){const c=i%n,r=(i/n)|0,sz=100/n;if(instant)el.style.transition="none";el.style.width=el.style.height=sz+"%";el.style.left=c*sz+"%";el.style.top=(n-1-r)*sz+"%";if(instant){el.offsetHeight;el.style.transition=""}}
 function cells(b,n,onTap){let h="";for(let y=0;y<n;y++)for(let c=0;c<n;c++){const r=n-1-y;h+=`<div class="cell${(r+c)%2?"":" d"}" data-i="${r*n+c}"></div>`}b.style.gridTemplateColumns=`repeat(${n},1fr)`;return h}
 function start(i){
+ $("peekBtn").style.display=W.nl?"":"none";if(W.nl){nlStart(i);return}
  const lv=parse(W.levels[i],W.id[0]);let uid=0;
  G={i,lv,n:lv.n,types:lv.types,ps:lv.start.slice(),sel:lv.start.length===1?0:-1,
   stars:lv.stars.map(x=>({id:"s"+uid++,x,o:lv.own[x]})),pawns:lv.pawns.map(x=>({id:"p"+uid++,x})),
@@ -175,7 +180,7 @@ function draw(instant){
  $("undo").style.visibility=G.hist.length?"visible":"hidden";
 }
 function wobble(k){const m=$("m"+k);m.classList.remove("wob");m.offsetWidth;m.classList.add("wob");sNo()}
-$("hintBtn").onclick=()=>{if(!G||G.busy)return;
+$("hintBtn").onclick=()=>{if(!G||G.busy)return;if(G.nl){nlHint();return}
  const bm=bestMove(G.lv,{ps:G.ps.slice(),stars:G.stars.map(s=>s.x),pawns:G.pawns.map(p=>p.x),d:G.moves});
  if(!bm){$("undo").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:500,iterations:2});sNo();return}
  G.hinted=true;G.hint=bm;G.sel=bm[0];sPick();draw()};
@@ -202,7 +207,7 @@ function tap(i){
   else{draw();G.busy=false}
  },280);
 }
-$("undo").onclick=()=>{if(!G||G.busy||!G.hist.length)return;const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)};
+$("undo").onclick=()=>{if(!G||G.busy||!G.hist.length)return;if(G.nl){nlUndo();return}const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)};
 
 function confetti(){const cs=["#ff5a4e","#ffd23f","#7cc95a","#8fd3ff","#ff9aa2","#b28dff"];for(let k=0;k<60;k++){const d=document.createElement("div");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=cs[k%cs.length];d.style.animationDuration=(1.6+Math.random()*1.6)+"s";d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}}
 function guard(ids,ms){ids.forEach(id=>$(id).disabled=true);setTimeout(()=>ids.forEach(id=>$(id).disabled=false),ms)}
@@ -215,7 +220,7 @@ function win(){
  $("next").textContent=G.i>=W.levels.length-1?"Home 🏠":"Next ▶";
  $("win").classList.add("on");confetti();sWin();guard(["next","again"],900);
 }
-function lose(){$("lose").classList.add("on");sLose();guard(["retry"],700)}
+function lose(msg){$("loseMsg").textContent=msg||"A pawn got home! Try again?";$("loseBack").style.display=G&&G.hist.length?"":"none";$("lose").classList.add("on");sLose();guard(["retry"],700)}
 // mystery egg: one for every 5 stickers
 function maybeEgg(then){
  if(eggsEarned()<=eggsSeen){then();return}
@@ -233,7 +238,46 @@ function maybeEgg(then){
 $("next").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>{if(G.i>=W.levels.length-1){show("home");return}const f=firstOpen(W.id);start(G.i+1<=f+1?G.i+1:f)})};
 $("again").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>start(G.i))};
 $("retry").onclick=()=>{$("lose").classList.remove("on");start(G.i)};
-window.addEventListener("resize",()=>{if(G&&$("play").classList.contains("on"))draw(true);if(D&&$("duel").classList.contains("on"))drawDuel(true)});
+$("loseBack").onclick=()=>{$("lose").classList.remove("on");G.busy=false;if(G.nl)nlUndo();else{const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)}};
+// ---- next level: enemy guards ----
+const NAME={R:"rook",B:"bishop",Q:"queen",N:"knight",K:"king",P:"pawn"};
+const nst=()=>({ps:G.ps,tr:G.tr.map(t=>t.x),ep:G.en.map(e=>e.x)});
+function nlStart(i){const lv=nlParse(W.levels[i]);let uid=0;
+ G={nl:true,i,lv,n:lv.n,types:lv.types,ps:lv.start.slice(),sel:lv.types.length===1?0:-1,tr:lv.treats.map(x=>({id:"t"+uid++,x})),en:lv.epos.map((x,j)=>({id:"e"+j,x,t:lv.etypes[j]})),
+  moves:0,hist:[],busy:false,par:nlSolve(lv).par,hinted:false,hint:null,peek:false};
+ nlBuild();show("play");nlDraw(true)}
+function nlBuild(){const b=$("board"),n=G.n;let h=cells(b,n);
+ b.innerHTML=h+G.types.map((t,k)=>`<div class="tok me" id="m${k}">${mine(t)}</div>`).join("")+G.tr.map(s=>`<div class="tok star" id="${s.id}">${STAR}</div>`).join("")+G.en.map(e=>`<div class="tok enemy" id="${e.id}"${e.x<0?' style="display:none"':""}>${piece(e.t,{evil:1})}</div>`).join("");
+ b.querySelectorAll(".cell").forEach(c=>c.onclick=()=>nlTap(+c.dataset.i))}
+const nlOcc=()=>G.tr.map(t=>t.x).concat(G.en.filter(e=>e.x>=0).map(e=>e.x));
+const nlLegal=k=>legal(G.types[k],G.n,G.ps[k],nlOcc(),G.ps.filter((_,j)=>j!==k));
+function nlDraw(instant){
+ G.ps.forEach((p,k)=>{const el=$("m"+k);el.style.display="";place(el,p,G.n,instant);el.classList.toggle("sel",G.sel===k&&G.ps.length>1);el.classList.toggle("pick",G.sel<0)});
+ G.tr.forEach(s=>place($(s.id),s.x,G.n,instant));G.en.forEach(e=>{if(e.x>=0)place($(e.id),e.x,G.n,instant)});
+ const L=G.sel>=0?nlLegal(G.sel):[],occ=nlOcc(),dg=(G.lv.show||G.peek)?nlDanger(G.lv,nst()):{};
+ $("board").querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.classList.toggle("can",L.includes(i));c.classList.toggle("hit",occ.includes(i));c.classList.toggle("hint",!!G.hint&&G.hint[1]===i);c.classList.toggle("danger",dg[i]!=null)});
+ $("plLv").textContent="Level "+(G.i+1);
+ const need=G.tr.length+(G.lv.cap?G.en.filter(e=>e.x>=0).length:0);$("plLeft").textContent=" · "+(G.lv.cap&&!G.tr.length?"♟":TREATS[look.treat])+" "+need;
+ $("undo").style.visibility=G.hist.length?"visible":"hidden";$("peekBtn").style.display=G.lv.show?"none":""}
+function nlTap(i){if(!G||G.busy)return;
+ const mi=G.ps.indexOf(i);if(mi>=0){if(G.ps.length>1){G.sel=mi;sPick();nlDraw()}return}
+ let k=G.sel;if(k<0){const can=G.ps.map((_,j)=>j).filter(j=>nlLegal(j).includes(i));if(can.length===1)k=can[0];else{G.ps.forEach((_,j)=>wobble(j));return}}
+ if(!nlLegal(k).includes(i)){wobble(k);return}
+ G.sel=k;G.hint=null;G.hist.push(JSON.stringify({ps:G.ps,tr:G.tr,en:G.en,moves:G.moves,sel:G.sel}));G.busy=true;G.moves++;
+ const r=nlStep(G.lv,nst(),k,i);G.ps[k]=i;
+ const hitT=G.tr.find(t=>t.x===i),hitE=G.en.find(e=>e.x===i);nlDraw();sStep();
+ setTimeout(()=>{if(hitT){$(hitT.id).classList.add("gone");G.tr=G.tr.filter(t=>t!==hitT);sGet()}if(hitE){$(hitE.id).classList.add("gone");hitE.x=-1;sGet()}
+  nlDraw();
+  if(r.won){setTimeout(win,450);return}
+  if(r.lost){const e=G.en[r.threat.e],vic=G.ps[r.threat.k],who=G.types[r.threat.k];setTimeout(()=>{const el=$(e.id);el.style.zIndex=3;place(el,vic,G.n);setTimeout(()=>{$("m"+r.threat.k).classList.add("gone");sNo();
+   setTimeout(()=>lose("Oops! The "+NAME[e.t]+" could catch your "+NAME[who]+"."),500)},300)},250);return}
+  G.busy=false},280)}
+function nlUndo(){if(!G.hist.length)return;const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;G.busy=false;nlBuild();nlDraw(true)}
+function nlHint(){const f=nlSolve(G.lv,{ps:G.ps.slice(),tr:G.tr.map(t=>t.x),ep:G.en.map(e=>e.x)}).first;
+ if(!f){$("undo").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:500,iterations:2});sNo();return}
+ G.hinted=true;G.hint=f;G.sel=f[0];sPick();nlDraw()}
+$("peekBtn").onclick=()=>{if(!G||!G.nl)return;G.peek=true;sPick();nlDraw();clearTimeout(G.pt);G.pt=setTimeout(()=>{G.peek=false;if(G.nl)nlDraw()},2500)};
+window.addEventListener("resize",()=>{if(G&&$("play").classList.contains("on"))(G.nl?nlDraw:draw)(true);if(D&&$("duel").classList.contains("on"))drawDuel(true)});
 
 // ---- play modes: pawn race & little monsters ----
 let D=null,setup={race:{n:6,bot:false},mon:{lvl:0,side:"pawns"}};

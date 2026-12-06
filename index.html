@@ -43,6 +43,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <section id="home" class="view on">
   <div class="sun"></div>
   <h1 class="title">Little Chess<br>Garden</h1>
+  <div class="tabs"><button class="tab" data-tab="first">🌱 First moves</button><button class="tab" data-tab="next">🛡️ Next level</button></div>
+  <p class="tabnote" id="tabNote"></p>
   <div class="worlds" id="worlds"></div>
   <div class="modes"><button class="mode" id="modeRace"><span class="ic"></span>Pawn race<small>Play together</small></button><button class="mode" id="modeMon"><span class="ic"></span>Little monsters<small>You are the pawns</small></button></div>
   <div class="homebtns"><button class="book" id="openBook">My stickers <span id="stickCount"></span></button><button class="book" id="openWard" style="background:#ffb3d1;box-shadow:0 5px 0 #d9649a">Dress up 🎀</button></div>
@@ -93,7 +95,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div class="bar">
     <button class="round" id="backLv" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="#3b8f3a" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="info"><span id="plLv"></span><span id="plLeft"></span></div>
-    <div style="display:flex;gap:8px"><button class="round hintb" id="hintBtn" aria-label="Hint" style="font-size:26px">💡</button><button class="round" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7H5V3M5.5 7.5A8 8 0 1 1 4 13" stroke="#3b8f3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div style="display:flex;gap:8px"><button class="round hintb" id="peekBtn" aria-label="Show danger" style="font-size:26px;display:none">👀</button><button class="round hintb" id="hintBtn" aria-label="Hint" style="font-size:26px">💡</button><button class="round" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7H5V3M5.5 7.5A8 8 0 1 1 4 13" stroke="#3b8f3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button></div>
   </div>
   <div class="stage"><div class="board" id="board"></div></div>
 </section>
@@ -150,8 +152,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div></div>
 <div class="ov" id="lose"><div class="card">
   <div class="oops">🙈</div>
-  <p>A pawn got home! Try again?</p>
+  <p id="loseMsg">A pawn got home! Try again?</p>
   <button class="go" id="retry">Try again</button>
+  <button class="go alt" id="loseBack">Go back one move</button>
 </div></div>
 
 
@@ -224,6 +227,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .tok.sel2::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 5px var(--sun),0 0 18px 6px rgba(255,210,63,.8)}
 .goal.top{top:0;bottom:auto;background:repeating-linear-gradient(135deg,rgba(255,210,63,.35) 0 10px,transparent 10px 20px)}
 .tok.star.tag svg{width:96%;height:96%;animation:none}
+.tabs{display:flex;background:rgba(255,255,255,.55);border-radius:999px;padding:5px;gap:4px;flex:none}
+.tab{border-radius:999px;padding:8px 16px;font-size:18px;font-weight:800;background:transparent;color:#2e5a33}
+.tab.on{background:#fff;box-shadow:0 3px 0 #3b8f3a}
+.tabnote{margin:-4px 16px 0;color:#fff;text-shadow:0 1px 0 #3b8f3a;text-align:center;font-size:16px;max-width:520px;flex:none}
+.tabnote:empty{display:none}
+.cell.danger{background-image:repeating-linear-gradient(45deg,rgba(240,50,40,.5) 0 7px,transparent 7px 14px)}
+.tok.enemy svg{width:86%;height:86%}
+.info{overflow:hidden;text-overflow:ellipsis}
 #zoom{background:rgba(36,69,42,.55)}
 #zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
 #zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}
@@ -288,8 +299,36 @@ function solve(lv){var s0={ps:lv.start,stars:lv.stars,pawns:lv.pawns,d:0},q=[s0]
 // best next move from a position (for the hint button): returns [piece, square] or null
 function bestMove(lv,s0){s0=Object.assign({},s0);var q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;s0.first=null;
  while(h<q.length&&h<400000){var s=q[h++];if(s.d-s0.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;r.first=s.first||ms[k];if(r.won)return r.first;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return null}
+// ===== Next level: enemy guards that stand still but grab any unprotected piece they can reach =====
+// level string: "n|my pieces|treats|enemy pieces|flags"  flags: d = show danger squares, c = enemies must be captured too
+function nlParse(str){var a=str.split("|"),n=+a[0],L=function(x){return x&&x.trim()?x.trim().split(/\s+/):[]};
+ var me=L(a[1]).map(function(t){return{t:t[0],x:sq(t.slice(1),n)}}),en=L(a[3]).map(function(t){return{t:t[0],x:sq(t.slice(1),n)}});
+ return{n:n,types:me.map(function(p){return p.t}),start:me.map(function(p){return p.x}),treats:L(a[2]).map(function(s){return sq(s,n)}),
+  etypes:en.map(function(p){return p.t}),epos:en.map(function(p){return p.x}),show:(a[4]||"").indexOf("d")>=0,cap:(a[4]||"").indexOf("c")>=0}}
+// squares a piece attacks; lines stop at any piece in "block" (that square is still attacked); enemy pawns attack downwards
+function attacks(t,n,p,block,down){var out=[],c0=p%n,r0=(p/n)|0;
+ if(t==="P"){var dr=down?-1:1;[-1,1].forEach(function(dc){var c=c0+dc,r=r0+dr;if(c>=0&&c<n&&r>=0&&r<n)out.push(r*n+c)});return out}
+ if(JUMPS[t]){JUMPS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];if(c>=0&&r>=0&&c<n&&r<n)out.push(r*n+c)});return out}
+ DIRS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];while(c>=0&&r>=0&&c<n&&r<n){var i=r*n+c;out.push(i);if(block.indexOf(i)>=0)break;c+=d[0];r+=d[1]}});return out}
+function nlLive(lv,s){var e=[];s.ep.forEach(function(x,i){if(x>=0)e.push(i)});return e}
+// squares where an enemy could grab a piece of mine
+function nlDanger(lv,s){var block=s.ps.concat(s.ep.filter(function(x){return x>=0})),d={};
+ nlLive(lv,s).forEach(function(i){attacks(lv.etypes[i],lv.n,s.ep[i],block,true).forEach(function(q){d[q]=i})});return d}
+function nlProtected(lv,s,k){var block=s.ps.concat(s.ep.filter(function(x){return x>=0}));
+ for(var j=0;j<s.ps.length;j++)if(j!==k&&attacks(lv.types[j],lv.n,s.ps[j],block,false).indexOf(s.ps[k])>=0)return true;return false}
+// which enemy grabs which of my pieces after my move (or null if all safe)
+function nlThreat(lv,s){var d=nlDanger(lv,s);for(var k=0;k<s.ps.length;k++){if(d[s.ps[k]]!=null&&!nlProtected(lv,s,k))return{k:k,e:d[s.ps[k]]}}return null}
+function nlMoves(lv,s){var out=[],en=s.ep.filter(function(x){return x>=0}),occ=s.tr.concat(en);
+ s.ps.forEach(function(p,k){legal(lv.types[k],lv.n,p,occ,s.ps.filter(function(_,j){return j!==k})).forEach(function(to){out.push([k,to])})});return out}
+function nlStep(lv,s,k,to){var ps=s.ps.slice();ps[k]=to;var r={ps:ps,tr:s.tr.filter(function(x){return x!==to}),ep:s.ep.map(function(x){return x===to?-1:x})};
+ r.won=!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));r.threat=r.won?null:nlThreat(lv,r);r.lost=!!r.threat;return r}
+function nlKey(s){return s.ps.join()+"|"+s.tr.slice().sort().join()+"|"+s.ep.join()}
+function nlSolve(lv,from){var s0=from||{ps:lv.start,tr:lv.treats,ep:lv.epos};s0.d=0;s0.first=null;var q=[s0],seen={},h=0;seen[nlKey(s0)]=1;
+ while(h<q.length&&h<200000){var s=q[h++];if(s.d>20)break;var ms=nlMoves(lv,s);for(var i=0;i<ms.length;i++){var r=nlStep(lv,s,ms[i][0],ms[i][1]);r.d=s.d+1;r.first=s.first||ms[i];
+  if(r.won)return{par:r.d,first:r.first};if(r.lost)continue;var kk=nlKey(r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return{par:-1,first:null}}
 
 var NEW={"RR": ["4|Rb1 Rd1|c3 d3|", "4|Rb1 Ra1|a3 d1|", "4|Rd1 Rb1|b3 b2 d4|", "5|Rc1 Ra2|b1 c2 c5|", "5|Rb2 Re1|b5 e3 a4|", "5|Rb2 Rc1|e1 a2 b4 a1|", "5|Ra1 Rd4|b4 c2 b5 e1|", "6|Rf1 Rb1|f4 e2 d2 d5|", "6|Re5 Ra2|a5 c1 c3 d5 c4|", "5|Rc1 Rb1||e5", "6|Rd1 Rf1||b6 a6", "6|Rc1 Rf1|c3 f2|a6", "5|Re1 Rc1||d5 e5 b5", "5|Rc1 Re1|b3 d4|d5 a5", "5|Re1 Rd1|c2 d3 e2|d5 c5"], "Q": ["4|Qb3|d3|", "4|Qd3|b3|", "4|Qb2|d4 a4|", "5|Qb1|c2 c5|", "5|Qa3|a2 a4 b2|", "5|Qb3|c5 e3 d4|", "6|Qd1|d3 b4 f3 d2|", "6|Qd6|d1 c4 e5 e2|", "6|Qc6|d2 f5 e4 f1 b1|", "5|Qe1||b5", "6|Qb1||a6 b6", "6|Qd1|f4 a4|e6 c6", "7|Qe1||a7 a6 b7", "8|Qa1||a8 f8 f7", "8|Qa1|c5 g3|b8 c8 c7"], "N": ["4|Nc3|d1|", "5|Nb4|c2|", "5|Ne3|c2|", "5|Ne2|c3 b1|", "5|Na2|c2|", "5|Nb4|c2 b5|", "5|Nb3|d4 c3|", "6|Nc2|e2 b1 c3|", "6|Nd3|c3 a4 f4|", "6|Ne2|c3 f6 a6 e4|", "6|Nd1||d6", "6|Nf1||d6", "6|Nc1|e2|c6", "7|Nd1||f6 f7", "8|Nc1|d6|d8 d7"], "K": ["4|Ka4|a3|", "4|Kb1|b3|", "4|Ka2|a3 b2|", "4|Kb3|d2 c1|", "5|Kd5|d2 c5|", "5|Kc2|d4 c4 e4|", "5|Ka4|b3 c4 d2|", "5|Ke1|e2 b2 e3 d2|", "4|Ka1||a4", "6|Ka1||b6", "5|Kd1|d3|d5", "6|Ke1||e5 d6"], "M": ["5|Re2 Ba1|Re4 Ba3|", "5|Ra2 Ba1|Re2 Bc1 Bd4|", "5|Rc2 Nd2|Ra1 Na5 Re1|", "5|Bb2 Nd1|Ba3 Nc2 Nb5|", "5|Rd1 Ba2|Rb1 Bd5 Bc4 Re1|", "6|Qf1 Na1|Qe5 Nb5 Qb1 Qb2|", "6|Rf2 Ne2|Rc2 Nd4 Nc3 Nb4|", "6|Re1 Ka2|Rc4 Kb3 Kb1 Rd5|", "6|Rd2 Bf2 Nc2|Ra5 Bd4 Nb3 Ra3 Ra1|", "6|Rc1 Ba1|Rd2|c6 d6", "6|Qa1 Nc1|Qf2|d6 f6", "6|Bd1 Ne1|Bd3 Na3|a6", "5|Rd1 Nc1|Rc2 Nc3|a5 c5", "6|Rd1 Bf1|Rf4 Bc2|c6 f6", "6|Qc1 Ne1|Qd3 Na2|d6 a6"], "BB": ["4|Ba1 Bd1|c3 a4|", "4|Bc1 Bb1|d2 d3|", "4|Bc1 Bd1|d2 a4 b4|", "5|Be1 Bb1|b2 e4|", "5|Ba1 Bd1|c3 e2 a5|", "5|Be1 Bd1|d2 e2 b2|", "5|Be1 Bb1|c3 d5 e5 a2|", "6|Be1 Bb1|e5 e4 d6 c2|", "6|Ba1 Bb1|d6 b5 c3 c6|", "6|Ba1 Bb1|e5 f3 a5 f5 b6|", "6|Bc1 Bf1||b6", "6|Ba1 Bd1|f2 f3|f6", "7|Ba1 Bb1||f7 b7", "8|Ba1 Bh1||c8 g8", "8|Bg1 Bb1|a5 a2|a8 f8"]};
+var NL={"NS": ["5|Rb3|d4|Bd2|d", "5|Rc2|d2 b5|Ba3|d", "5|Rc2|c1 b3|Bc4 Bc3|d", "5|Bd4|e3 e5|Rb3|d", "5|Be1|b2 c5|Pb4 Nc4|d", "6|Rd1|b1 a6 f6|Ba3 Nb3|d", "6|Bb2|d2 e5 c1|Nf4 Nb5|d", "6|Qf6|f5 a6 f3|Na5 Nc4|d", "6|Nb4|d6 f6|Pb3 Pc4|d", "6|Rc4|f1 a1 f3|Nf4 Be4 Bb6|", "6|Qc3|f3 d1 f5|Bd3 Nb2 Rb4|", "6|Nd3|c1 c3 f5|Bf2 Re2|"], "NF": ["5|Rc3||Nc4 Bd3|dc", "5|Rc2||Bc3 Nd2|dc", "5|Qe2||Nb5 Bd4|dc", "5|Bd1||Rb3 Pc4|dc", "6|Ra3||Ba2 Na4 Bb6|c", "6|Qc1||Rf4 Na3 Bf6|c", "6|Bd2||Rb6 Pb4 Na3|c", "6|Rb3|c2|Na6 Be2 Bc6|c", "6|Qa3|d2|Bd3 Nb4 Nd4|c", "6|Na4||Pa5 Rc5|c", "6|Rb3||Pb5 Nd3 Bd2 Pe5|c", "6|Qd1||Nd3 Pc3 Pb4 Re2|c"], "NR": ["5|Rb1|c5|Nc3|d", "5|Ra2|e1|Nb4 Be5|d", "5|Bc4|e2|Rd4|d", "5|Qe4|e3|Nc2 Re2|d", "6|Rf3|d1 e2|Pe4 Bc5|", "6|Bd1|f5 b1|Nc3 Pc4|", "6|Nc4|e2|Re4 Pa3|", "6|Qb4|d3 c2|Bd6 Nb5 Bc4|", "6|Rc3|e4 c4|Nd2 Nd5 Na5|", "6|Qb6|d6 b4|Pb5 Rc5 Re6|"], "NP": ["5|Rb5 Re1|b1|Bd2|d", "5|Re5 Ba4|c4|Ra5|d", "5|Rb4 Nd2|e2|Pc3 Pd5|d", "6|Re6 Bb6|c2 e3|Nf4 Nc4|", "6|Qf5 Nb6|c2 a1|Bb4 Rd5|", "6|Rf6 Re2|e1 b3|Pf3 Nd3|", "6|Be4 Ba1|f3 a4|Re5 Pc6|", "6|Rb1 Ne5|d3 b2|Bf6 Bc3 Pa6|", "6|Qa4 Bf2|f6 b4|Pb5 Pa6 Re3|", "6|Ra5 Bd4 Na4|c3 d1|Ra2 Pf5 Pb6|"], "NW": ["5|Ra1|c5|Ba5 Na2|", "5|Be1|c5|Nb3 Ne5|", "5|Qe1|d5|Rb5 Ra4 Nb3|", "6|Re1|d6|Bd4 Ba3 Bb3|", "6|Nf1|d6|Pf6 Ba5|", "6|Bd1|c6|Pd6 Pc5 Ra3|", "6|Qc1|d6|Bc2 Rf3 Pa4 Re2|", "6|Rc1|e6 d6|Nf3 Be2 Na5|", "6|Kb1|f6|Nd3 Bd6|", "6|Qb1|f6 a6|Pb4 Ne4 Bc4 Re2|"]};
 var WORLDS=[
  {id:"R",name:"Rook",ic:"R",levels:["4|a1|a4|", "4|a1|d1|", "4|d4|d1|", "4|b2|b4 d2|", "4|a1|a4 d4|", "4|a4|c4 c1|", "5|c3|c5 a3 e3|", "5|a1|e1 e5 a5|", "5|c1|a2 e4 c5|", "5|e5|a5 a1 c3|", "6|a1|f6 b3 e2|", "6|c3|a6 f1 c6 f3|", "6|a1|a6 f6 f1 b4|", "5|a1||c5", "5|e1||a5", "7|Ra1||a7 g7", "8|Ra1||a8 h8", "8|Ra1|a5|a8 f8", "8|Rc1||c7 h7 c8", "8|Re1|a2 d2|d8 a8"]},
  {id:"B",name:"Bishop",ic:"B",levels:["4|a1|c3|", "4|c1|a3|", "4|b1|d3|", "4|a1|b2 d4|", "4|d1|a4|", "5|c1|a3 e3|", "5|a1|c3 e5|", "5|c3|a1 e1 a5 e5|", "5|a1|e3 c5|", "5|b1|e4 a2 d5|", "6|c1|f4 a3 d6|", "6|a1|f6 b6 f2 c3|", "6|d1|a4 f3 c6|", "5|Bd1||c5", "5|e1||b5", "6|Bc1||b6", "7|Bd1||e7", "6|c1|e3 b4|d6", "8|Bc1||d8 f8", "8|Bb1|c6|g8 c8"]},
@@ -298,13 +337,19 @@ var WORLDS=[
  {id:"N",name:"Knight",ic:"N",levels:NEW.N},
  {id:"K",name:"King",ic:"K",levels:NEW.K},
  {id:"M",name:"Team",ic:"RN",levels:NEW.M},
- {id:"BB",name:"Two bishops",ic:"BB",levels:NEW.BB}];
+ {id:"BB",name:"Two bishops",ic:"BB",levels:NEW.BB},
+ {id:"NS",name:"Safe squares",ic:"R",eic:"B",nl:1,levels:NL.NS},
+ {id:"NF",name:"Free or protected?",ic:"Q",eic:"N",nl:1,levels:NL.NF},
+ {id:"NR",name:"Run away!",ic:"B",eic:"R",nl:1,levels:NL.NR},
+ {id:"NP",name:"Protect a friend",ic:"RB",eic:"N",nl:1,levels:NL.NP},
+ {id:"NW",name:"Find the safe path",ic:"N",eic:"Q",nl:1,levels:NL.NW}];
+var NORDER=["NS","NR","NF","NP","NW"];
 var ORDER=["R","B","BB","RR","Q","N","K","M"];
 </script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
+const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
 const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
 
 // ---- piece drawings (with dress-up) ----
@@ -410,9 +455,13 @@ $("openBook").onclick=()=>show("book");
 $("openWard").onclick=()=>show("wardrobe");
 $("backLv").onclick=()=>{renderLevels();show("levels")};
 
+let TAB="first";try{TAB=localStorage.getItem("lcg_tab")||"first"}catch(e){}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;try{localStorage.setItem("lcg_tab",TAB)}catch(e){}sPick();renderHome()});
 function renderHome(){
- $("worlds").innerHTML=ORDER.map(id=>WORLDS.find(w=>w.id===id)).map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
-  return `<button class="world${done?" done":""}${s||w.id==="R"||w.id==="B"?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1?" two":""}">${[...w.ic].map(mine).join("")}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
+ $("tabNote").textContent=TAB==="next"?"Watch out! The dark pieces stand still, but they catch any piece of yours they can reach, unless a friend protects it.":"";
+ $("worlds").innerHTML=(TAB==="next"?NORDER:ORDER).map(id=>WORLDS.find(w=>w.id===id)).map(w=>{const s=prog[w.id].reduce((a,b)=>a+(b||0),0),done=firstOpen(w.id)>=w.levels.length&&prog[w.id].filter(Boolean).length>=w.levels.length;
+  return `<button class="world${done?" done":""}${s||w.id==="R"||w.id==="B"||w.id==="NS"?"":" new"}" data-w="${w.id}">${done?'<span class="cup">🏆</span>':""}<span class="ic${w.ic.length>1||w.eic?" two":""}">${[...w.ic].map(mine).join("")}${w.eic?piece(w.eic,{evil:1}):""}</span>${w.name}<small>⭐ ${s} / ${w.levels.length*3}</small></button>`}).join("");
  $("worlds").querySelectorAll(".world").forEach(b=>b.onclick=()=>{W=WORLDS.find(w=>w.id===b.dataset.w);renderLevels();show("levels")});
  $("modeRace").querySelector(".ic").innerHTML=piece("P",{})+PAWN;
  $("modeMon").querySelector(".ic").innerHTML=piece("P",{hat:look.hat,col:look.col})+piece("R",{evil:1});
@@ -425,7 +474,7 @@ function renderLevels(){
  const pts=[];for(let i=0;i<=N;i++){const p=pos(i);pts.push(p.x+","+p.y)}
  const allDone=done.filter(Boolean).length>=N;
  let h=`<div class="map" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="2 16" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/></svg>`;
- W.levels.forEach((s,i)=>{const p=pos(i),st=done[i]||0,lock=i>fo+1,nx=i===fo,pw=(s.split("|")[3]||"").trim();
+ W.levels.forEach((s,i)=>{const p=pos(i),st=done[i]||0,lock=i>fo+1,nx=i===fo,pw=!W.nl&&(s.split("|")[3]||"").trim();
   h+=`<button class="node${lock?" lock":""}${nx?" next":""}${pw?" pawnlv":""}" data-i="${i}" style="left:${p.x}%;top:${p.y}px" ${lock?"disabled":""}>${lock?"🔒":i+1}<span class="st">${"★".repeat(st)}</span></button>`});
  const tp=pos(N);h+=`<div class="node trophy${allDone?"":" dim"}" style="left:${tp.x}%;top:${tp.y}px">🏆</div>`;
  const me=pos(Math.min(fo,N-1));h+=`<div class="me-on-map" style="left:${me.x}%;top:${me.y}px">${[...W.ic].slice(0,1).map(mine).join("")}</div></div>`;
@@ -434,7 +483,7 @@ function renderLevels(){
  requestAnimationFrame(()=>{const g=$("lvGrid");g.scrollTop=me.y-g.clientHeight/2});
 }
 function renderBook(){const o=owned(),e=eggsEarned();
- $("bookGrid").innerHTML=STICK.slice(0,Math.min(STICK.length,tot)).map((x,i)=>o.has(i)?`<div class="stk">${x}</div>`:`<div class="stk no">?</div>`).join("")
+ $("bookGrid").innerHTML=[...o].sort((a,b)=>a-b).map(i=>`<div class="stk">${STICK[i]}</div>`).join("")+`<div class="stk no">?</div>`.repeat(Math.max(0,Math.min(STICK.length,tot)-o.size))
   +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
  $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")))}
 function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare);z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
@@ -455,6 +504,7 @@ function renderWardrobe(){const ts=totalStars();
 function place(el,i,n,instant){const c=i%n,r=(i/n)|0,sz=100/n;if(instant)el.style.transition="none";el.style.width=el.style.height=sz+"%";el.style.left=c*sz+"%";el.style.top=(n-1-r)*sz+"%";if(instant){el.offsetHeight;el.style.transition=""}}
 function cells(b,n,onTap){let h="";for(let y=0;y<n;y++)for(let c=0;c<n;c++){const r=n-1-y;h+=`<div class="cell${(r+c)%2?"":" d"}" data-i="${r*n+c}"></div>`}b.style.gridTemplateColumns=`repeat(${n},1fr)`;return h}
 function start(i){
+ $("peekBtn").style.display=W.nl?"":"none";if(W.nl){nlStart(i);return}
  const lv=parse(W.levels[i],W.id[0]);let uid=0;
  G={i,lv,n:lv.n,types:lv.types,ps:lv.start.slice(),sel:lv.start.length===1?0:-1,
   stars:lv.stars.map(x=>({id:"s"+uid++,x,o:lv.own[x]})),pawns:lv.pawns.map(x=>({id:"p"+uid++,x})),
@@ -479,7 +529,7 @@ function draw(instant){
  $("undo").style.visibility=G.hist.length?"visible":"hidden";
 }
 function wobble(k){const m=$("m"+k);m.classList.remove("wob");m.offsetWidth;m.classList.add("wob");sNo()}
-$("hintBtn").onclick=()=>{if(!G||G.busy)return;
+$("hintBtn").onclick=()=>{if(!G||G.busy)return;if(G.nl){nlHint();return}
  const bm=bestMove(G.lv,{ps:G.ps.slice(),stars:G.stars.map(s=>s.x),pawns:G.pawns.map(p=>p.x),d:G.moves});
  if(!bm){$("undo").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:500,iterations:2});sNo();return}
  G.hinted=true;G.hint=bm;G.sel=bm[0];sPick();draw()};
@@ -506,7 +556,7 @@ function tap(i){
   else{draw();G.busy=false}
  },280);
 }
-$("undo").onclick=()=>{if(!G||G.busy||!G.hist.length)return;const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)};
+$("undo").onclick=()=>{if(!G||G.busy||!G.hist.length)return;if(G.nl){nlUndo();return}const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)};
 
 function confetti(){const cs=["#ff5a4e","#ffd23f","#7cc95a","#8fd3ff","#ff9aa2","#b28dff"];for(let k=0;k<60;k++){const d=document.createElement("div");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=cs[k%cs.length];d.style.animationDuration=(1.6+Math.random()*1.6)+"s";d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}}
 function guard(ids,ms){ids.forEach(id=>$(id).disabled=true);setTimeout(()=>ids.forEach(id=>$(id).disabled=false),ms)}
@@ -519,7 +569,7 @@ function win(){
  $("next").textContent=G.i>=W.levels.length-1?"Home 🏠":"Next ▶";
  $("win").classList.add("on");confetti();sWin();guard(["next","again"],900);
 }
-function lose(){$("lose").classList.add("on");sLose();guard(["retry"],700)}
+function lose(msg){$("loseMsg").textContent=msg||"A pawn got home! Try again?";$("loseBack").style.display=G&&G.hist.length?"":"none";$("lose").classList.add("on");sLose();guard(["retry"],700)}
 // mystery egg: one for every 5 stickers
 function maybeEgg(then){
  if(eggsEarned()<=eggsSeen){then();return}
@@ -537,7 +587,46 @@ function maybeEgg(then){
 $("next").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>{if(G.i>=W.levels.length-1){show("home");return}const f=firstOpen(W.id);start(G.i+1<=f+1?G.i+1:f)})};
 $("again").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>start(G.i))};
 $("retry").onclick=()=>{$("lose").classList.remove("on");start(G.i)};
-window.addEventListener("resize",()=>{if(G&&$("play").classList.contains("on"))draw(true);if(D&&$("duel").classList.contains("on"))drawDuel(true)});
+$("loseBack").onclick=()=>{$("lose").classList.remove("on");G.busy=false;if(G.nl)nlUndo();else{const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;buildBoard();draw(true)}};
+// ---- next level: enemy guards ----
+const NAME={R:"rook",B:"bishop",Q:"queen",N:"knight",K:"king",P:"pawn"};
+const nst=()=>({ps:G.ps,tr:G.tr.map(t=>t.x),ep:G.en.map(e=>e.x)});
+function nlStart(i){const lv=nlParse(W.levels[i]);let uid=0;
+ G={nl:true,i,lv,n:lv.n,types:lv.types,ps:lv.start.slice(),sel:lv.types.length===1?0:-1,tr:lv.treats.map(x=>({id:"t"+uid++,x})),en:lv.epos.map((x,j)=>({id:"e"+j,x,t:lv.etypes[j]})),
+  moves:0,hist:[],busy:false,par:nlSolve(lv).par,hinted:false,hint:null,peek:false};
+ nlBuild();show("play");nlDraw(true)}
+function nlBuild(){const b=$("board"),n=G.n;let h=cells(b,n);
+ b.innerHTML=h+G.types.map((t,k)=>`<div class="tok me" id="m${k}">${mine(t)}</div>`).join("")+G.tr.map(s=>`<div class="tok star" id="${s.id}">${STAR}</div>`).join("")+G.en.map(e=>`<div class="tok enemy" id="${e.id}"${e.x<0?' style="display:none"':""}>${piece(e.t,{evil:1})}</div>`).join("");
+ b.querySelectorAll(".cell").forEach(c=>c.onclick=()=>nlTap(+c.dataset.i))}
+const nlOcc=()=>G.tr.map(t=>t.x).concat(G.en.filter(e=>e.x>=0).map(e=>e.x));
+const nlLegal=k=>legal(G.types[k],G.n,G.ps[k],nlOcc(),G.ps.filter((_,j)=>j!==k));
+function nlDraw(instant){
+ G.ps.forEach((p,k)=>{const el=$("m"+k);el.style.display="";place(el,p,G.n,instant);el.classList.toggle("sel",G.sel===k&&G.ps.length>1);el.classList.toggle("pick",G.sel<0)});
+ G.tr.forEach(s=>place($(s.id),s.x,G.n,instant));G.en.forEach(e=>{if(e.x>=0)place($(e.id),e.x,G.n,instant)});
+ const L=G.sel>=0?nlLegal(G.sel):[],occ=nlOcc(),dg=(G.lv.show||G.peek)?nlDanger(G.lv,nst()):{};
+ $("board").querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.classList.toggle("can",L.includes(i));c.classList.toggle("hit",occ.includes(i));c.classList.toggle("hint",!!G.hint&&G.hint[1]===i);c.classList.toggle("danger",dg[i]!=null)});
+ $("plLv").textContent="Level "+(G.i+1);
+ const need=G.tr.length+(G.lv.cap?G.en.filter(e=>e.x>=0).length:0);$("plLeft").textContent=" · "+(G.lv.cap&&!G.tr.length?"♟":TREATS[look.treat])+" "+need;
+ $("undo").style.visibility=G.hist.length?"visible":"hidden";$("peekBtn").style.display=G.lv.show?"none":""}
+function nlTap(i){if(!G||G.busy)return;
+ const mi=G.ps.indexOf(i);if(mi>=0){if(G.ps.length>1){G.sel=mi;sPick();nlDraw()}return}
+ let k=G.sel;if(k<0){const can=G.ps.map((_,j)=>j).filter(j=>nlLegal(j).includes(i));if(can.length===1)k=can[0];else{G.ps.forEach((_,j)=>wobble(j));return}}
+ if(!nlLegal(k).includes(i)){wobble(k);return}
+ G.sel=k;G.hint=null;G.hist.push(JSON.stringify({ps:G.ps,tr:G.tr,en:G.en,moves:G.moves,sel:G.sel}));G.busy=true;G.moves++;
+ const r=nlStep(G.lv,nst(),k,i);G.ps[k]=i;
+ const hitT=G.tr.find(t=>t.x===i),hitE=G.en.find(e=>e.x===i);nlDraw();sStep();
+ setTimeout(()=>{if(hitT){$(hitT.id).classList.add("gone");G.tr=G.tr.filter(t=>t!==hitT);sGet()}if(hitE){$(hitE.id).classList.add("gone");hitE.x=-1;sGet()}
+  nlDraw();
+  if(r.won){setTimeout(win,450);return}
+  if(r.lost){const e=G.en[r.threat.e],vic=G.ps[r.threat.k],who=G.types[r.threat.k];setTimeout(()=>{const el=$(e.id);el.style.zIndex=3;place(el,vic,G.n);setTimeout(()=>{$("m"+r.threat.k).classList.add("gone");sNo();
+   setTimeout(()=>lose("Oops! The "+NAME[e.t]+" could catch your "+NAME[who]+"."),500)},300)},250);return}
+  G.busy=false},280)}
+function nlUndo(){if(!G.hist.length)return;const s=JSON.parse(G.hist.pop());Object.assign(G,s);G.hint=null;G.busy=false;nlBuild();nlDraw(true)}
+function nlHint(){const f=nlSolve(G.lv,{ps:G.ps.slice(),tr:G.tr.map(t=>t.x),ep:G.en.map(e=>e.x)}).first;
+ if(!f){$("undo").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:500,iterations:2});sNo();return}
+ G.hinted=true;G.hint=f;G.sel=f[0];sPick();nlDraw()}
+$("peekBtn").onclick=()=>{if(!G||!G.nl)return;G.peek=true;sPick();nlDraw();clearTimeout(G.pt);G.pt=setTimeout(()=>{G.peek=false;if(G.nl)nlDraw()},2500)};
+window.addEventListener("resize",()=>{if(G&&$("play").classList.contains("on"))(G.nl?nlDraw:draw)(true);if(D&&$("duel").classList.contains("on"))drawDuel(true)});
 
 // ---- play modes: pawn race & little monsters ----
 let D=null,setup={race:{n:6,bot:false},mon:{lvl:0,side:"pawns"}};

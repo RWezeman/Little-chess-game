@@ -43,6 +43,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <section id="home" class="view on">
   <div class="sun"></div>
   <h1 class="title">Little Chess<br>Garden</h1>
+  <div class="tabs"><button class="tab" data-tab="first">🌱 First moves</button><button class="tab" data-tab="next">🛡️ Next level</button></div>
+  <p class="tabnote" id="tabNote"></p>
   <div class="worlds" id="worlds"></div>
   <button class="book" id="openBook">My stickers <span id="stickCount"></span></button>
 </section>
@@ -149,8 +151,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div></div>
 <div class="ov" id="lose"><div class="card">
   <div class="oops">🙈</div>
-  <p>A pawn got home! Try again?</p>
+  <p id="loseMsg">A pawn got home! Try again?</p>
   <button class="go" id="retry">Try again</button>
+  <button class="go alt" id="loseBack">Go back one move</button>
 </div></div>
 
 <script id="core">
@@ -163,7 +166,13 @@ var WORLDS=[
  {id:"N",name:"Knight",ic:"N",levels:NEW.N},
  {id:"K",name:"King",ic:"K",levels:NEW.K},
  {id:"M",name:"Team",ic:"RN",levels:NEW.M},
- {id:"BB",name:"Two bishops",ic:"BB",levels:NEW.BB}];
+ {id:"BB",name:"Two bishops",ic:"BB",levels:NEW.BB},
+ {id:"NS",name:"Safe squares",ic:"R",eic:"B",nl:1,levels:NL.NS},
+ {id:"NF",name:"Free or protected?",ic:"Q",eic:"N",nl:1,levels:NL.NF},
+ {id:"NR",name:"Run away!",ic:"B",eic:"R",nl:1,levels:NL.NR},
+ {id:"NP",name:"Protect a friend",ic:"RB",eic:"N",nl:1,levels:NL.NP},
+ {id:"NW",name:"Find the safe path",ic:"N",eic:"Q",nl:1,levels:NL.NW}];
+var NORDER=["NS","NR","NF","NP","NW"];
 var ORDER=["R","B","BB","RR","Q","N","K","M"];
 </script>
 

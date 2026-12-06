@@ -23,3 +23,30 @@ function solve(lv){var s0={ps:lv.start,stars:lv.stars,pawns:lv.pawns,d:0},q=[s0]
 // best next move from a position (for the hint button): returns [piece, square] or null
 function bestMove(lv,s0){s0=Object.assign({},s0);var q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;s0.first=null;
  while(h<q.length&&h<400000){var s=q[h++];if(s.d-s0.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;r.first=s.first||ms[k];if(r.won)return r.first;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return null}
+// ===== Next level: enemy guards that stand still but grab any unprotected piece they can reach =====
+// level string: "n|my pieces|treats|enemy pieces|flags"  flags: d = show danger squares, c = enemies must be captured too
+function nlParse(str){var a=str.split("|"),n=+a[0],L=function(x){return x&&x.trim()?x.trim().split(/\s+/):[]};
+ var me=L(a[1]).map(function(t){return{t:t[0],x:sq(t.slice(1),n)}}),en=L(a[3]).map(function(t){return{t:t[0],x:sq(t.slice(1),n)}});
+ return{n:n,types:me.map(function(p){return p.t}),start:me.map(function(p){return p.x}),treats:L(a[2]).map(function(s){return sq(s,n)}),
+  etypes:en.map(function(p){return p.t}),epos:en.map(function(p){return p.x}),show:(a[4]||"").indexOf("d")>=0,cap:(a[4]||"").indexOf("c")>=0}}
+// squares a piece attacks; lines stop at any piece in "block" (that square is still attacked); enemy pawns attack downwards
+function attacks(t,n,p,block,down){var out=[],c0=p%n,r0=(p/n)|0;
+ if(t==="P"){var dr=down?-1:1;[-1,1].forEach(function(dc){var c=c0+dc,r=r0+dr;if(c>=0&&c<n&&r>=0&&r<n)out.push(r*n+c)});return out}
+ if(JUMPS[t]){JUMPS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];if(c>=0&&r>=0&&c<n&&r<n)out.push(r*n+c)});return out}
+ DIRS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];while(c>=0&&r>=0&&c<n&&r<n){var i=r*n+c;out.push(i);if(block.indexOf(i)>=0)break;c+=d[0];r+=d[1]}});return out}
+function nlLive(lv,s){var e=[];s.ep.forEach(function(x,i){if(x>=0)e.push(i)});return e}
+// squares where an enemy could grab a piece of mine
+function nlDanger(lv,s){var block=s.ps.concat(s.ep.filter(function(x){return x>=0})),d={};
+ nlLive(lv,s).forEach(function(i){attacks(lv.etypes[i],lv.n,s.ep[i],block,true).forEach(function(q){d[q]=i})});return d}
+function nlProtected(lv,s,k){var block=s.ps.concat(s.ep.filter(function(x){return x>=0}));
+ for(var j=0;j<s.ps.length;j++)if(j!==k&&attacks(lv.types[j],lv.n,s.ps[j],block,false).indexOf(s.ps[k])>=0)return true;return false}
+// which enemy grabs which of my pieces after my move (or null if all safe)
+function nlThreat(lv,s){var d=nlDanger(lv,s);for(var k=0;k<s.ps.length;k++){if(d[s.ps[k]]!=null&&!nlProtected(lv,s,k))return{k:k,e:d[s.ps[k]]}}return null}
+function nlMoves(lv,s){var out=[],en=s.ep.filter(function(x){return x>=0}),occ=s.tr.concat(en);
+ s.ps.forEach(function(p,k){legal(lv.types[k],lv.n,p,occ,s.ps.filter(function(_,j){return j!==k})).forEach(function(to){out.push([k,to])})});return out}
+function nlStep(lv,s,k,to){var ps=s.ps.slice();ps[k]=to;var r={ps:ps,tr:s.tr.filter(function(x){return x!==to}),ep:s.ep.map(function(x){return x===to?-1:x})};
+ r.won=!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));r.threat=r.won?null:nlThreat(lv,r);r.lost=!!r.threat;return r}
+function nlKey(s){return s.ps.join()+"|"+s.tr.slice().sort().join()+"|"+s.ep.join()}
+function nlSolve(lv,from){var s0=from||{ps:lv.start,tr:lv.treats,ep:lv.epos};s0.d=0;s0.first=null;var q=[s0],seen={},h=0;seen[nlKey(s0)]=1;
+ while(h<q.length&&h<200000){var s=q[h++];if(s.d>20)break;var ms=nlMoves(lv,s);for(var i=0;i<ms.length;i++){var r=nlStep(lv,s,ms[i][0],ms[i][1]);r.d=s.d+1;r.first=s.first||ms[i];
+  if(r.won)return{par:r.d,first:r.first};if(r.lost)continue;var kk=nlKey(r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return{par:-1,first:null}}
