@@ -223,6 +223,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .tok.wp.pick svg,.tok.bp.pick svg{animation:hop 1s ease-in-out infinite}
 .tok.sel2::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 5px var(--sun),0 0 18px 6px rgba(255,210,63,.8)}
 .goal.top{top:0;bottom:auto;background:repeating-linear-gradient(135deg,rgba(255,210,63,.35) 0 10px,transparent 10px 20px)}
+.tok.star.tag svg{width:96%;height:96%;animation:none}
 #zoom{background:rgba(36,69,42,.55)}
 #zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
 #zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}
@@ -233,7 +234,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div class="bar"><button class="round" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3b8f3a"/></svg></button><h2>Dress up</h2><span style="width:52px"></span></div>
   <div class="hero" id="hero"></div>
   <p id="wardTitle"></p>
-  <div class="shelf"><h3>Hats</h3><div class="items" id="hats"></div><h3>Colours</h3><div class="items" id="cols"></div></div>
+  <div class="shelf" id="shelf"></div>
 </section>
 <section id="setup" class="view">
   <div class="bar"><button class="round" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3b8f3a"/></svg></button><h2 id="setTitle"></h2><span style="width:52px"></span></div>
@@ -267,7 +268,8 @@ var JUMPS={N:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],K:DIRS.Q}
 function sq(s,n){return (s.charCodeAt(1)-49)*n+(s.charCodeAt(0)-97)}
 function parse(str,def){var a=str.split("|"),n=+a[0],L=function(x){return x.trim()?x.trim().split(/\s+/):[]};
  var pcs=L(a[1]).map(function(t){return /^[RBQNK]/.test(t)?{t:t[0],x:sq(t.slice(1),n)}:{t:def,x:sq(t,n)}});
- return{n:n,types:pcs.map(function(p){return p.t}),start:pcs.map(function(p){return p.x}),stars:L(a[2]).map(function(s){return sq(s,n)}),pawns:L(a[3]).map(function(s){return sq(s,n)}),speed:+(a[4]||1)}}
+ var own={},stars=L(a[2]).map(function(s){if(/^[RBQNK]/.test(s)){var q=sq(s.slice(1),n);own[q]=s[0];return q}return sq(s,n)});
+ return{n:n,own:own,types:pcs.map(function(p){return p.t}),start:pcs.map(function(p){return p.x}),stars:stars,pawns:L(a[3]).map(function(s){return sq(s,n)}),speed:+(a[4]||1)}}
 function legal(t,n,p,occ,own){var out=[],c0=p%n,r0=(p/n)|0;
  if(JUMPS[t]){JUMPS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];if(c>=0&&r>=0&&c<n&&r<n){var i=r*n+c;if(own.indexOf(i)<0)out.push(i)}});return out}
  DIRS[t].forEach(function(d){var c=c0+d[0],r=r0+d[1];while(c>=0&&r>=0&&c<n&&r<n){var i=r*n+c;if(own.indexOf(i)>=0)break;out.push(i);if(occ.indexOf(i)>=0)break;c+=d[0];r+=d[1]}});return out}
@@ -277,7 +279,9 @@ function step(n,s,k,to,mv,sp){var ps=s.ps.slice();ps[k]=to;
  var r={ps:ps,stars:st,pawns:pw,lost:false,won:!st.length&&!pw.length,moved:[]};
  if(!r.won&&pw.length&&(!sp||mv%sp===0)){var cur=pw.slice();pw.slice().sort(function(a,b){return a-b}).forEach(function(x){var b=x-n,j=cur.indexOf(x);if(b<0)return;if(ps.indexOf(b)>=0||cur.indexOf(b)>=0||st.indexOf(b)>=0)return;cur[j]=b;r.moved.push([x,b]);if(b<n)r.lost=true});r.pawns=cur}
  return r}
-function moves(lv,s){var out=[],occ=s.stars.concat(s.pawns);s.ps.forEach(function(p,k){var own=s.ps.filter(function(_,j){return j!==k});legal(lv.types[k],lv.n,p,occ,own).forEach(function(to){out.push([k,to])})});return out}
+// a star with a piece badge can only be collected by that kind of piece; for others it is in the way
+function blocked(lv,stars,t){return lv.own?stars.filter(function(x){return lv.own[x]&&lv.own[x]!==t}):[]}
+function moves(lv,s){var out=[],occ=s.stars.concat(s.pawns);s.ps.forEach(function(p,k){var own=s.ps.filter(function(_,j){return j!==k}).concat(blocked(lv,s.stars,lv.types[k]));legal(lv.types[k],lv.n,p,occ,own).forEach(function(to){out.push([k,to])})});return out}
 function skey(lv,s){return (s.d%lv.speed)+"|"+s.ps.join()+"|"+s.stars.slice().sort().join()+"|"+s.pawns.slice().sort().join()}
 function solve(lv){var s0={ps:lv.start,stars:lv.stars,pawns:lv.pawns,d:0},q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;
  while(h<q.length&&h<400000){var s=q[h++];if(s.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;if(r.won)return r.d;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return -1}
@@ -285,7 +289,7 @@ function solve(lv){var s0={ps:lv.start,stars:lv.stars,pawns:lv.pawns,d:0},q=[s0]
 function bestMove(lv,s0){s0=Object.assign({},s0);var q=[s0],seen={},h=0;seen[skey(lv,s0)]=1;s0.first=null;
  while(h<q.length&&h<400000){var s=q[h++];if(s.d-s0.d>30)break;var ms=moves(lv,s);for(var k=0;k<ms.length;k++){var r=step(lv.n,s,ms[k][0],ms[k][1],s.d+1,lv.speed);r.d=s.d+1;r.first=s.first||ms[k];if(r.won)return r.first;if(r.lost)continue;var kk=skey(lv,r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return null}
 
-var NEW={"RR": ["4|Rb1 Rd1|c3 d3|", "4|Rb1 Ra1|a3 d1|", "4|Rd1 Rb1|b3 b2 d4|", "5|Rc1 Ra2|b1 c2 c5|", "5|Rb2 Re1|b5 e3 a4|", "5|Rb2 Rc1|e1 a2 b4 a1|", "5|Ra1 Rd4|b4 c2 b5 e1|", "6|Rf1 Rb1|f4 e2 d2 d5|", "6|Re5 Ra2|a5 c1 c3 d5 c4|", "5|Rc1 Rb1||e5", "6|Rd1 Rf1||b6 a6", "6|Rc1 Rf1|c3 f2|a6", "5|Re1 Rc1||d5 e5 b5", "5|Rc1 Re1|b3 d4|d5 a5", "5|Re1 Rd1|c2 d3 e2|d5 c5"], "Q": ["4|Qb3|d3|", "4|Qd3|b3|", "4|Qb2|d4 a4|", "5|Qb1|c2 c5|", "5|Qa3|a2 a4 b2|", "5|Qb3|c5 e3 d4|", "6|Qd1|d3 b4 f3 d2|", "6|Qd6|d1 c4 e5 e2|", "6|Qc6|d2 f5 e4 f1 b1|", "5|Qe1||b5", "6|Qb1||a6 b6", "6|Qd1|f4 a4|e6 c6", "7|Qe1||a7 a6 b7", "8|Qa1||a8 f8 f7", "8|Qa1|c5 g3|b8 c8 c7"], "N": ["4|Nc3|d1|", "5|Nb4|c2|", "5|Ne3|c2|", "5|Ne2|c3 b1|", "5|Na2|c2|", "5|Nb4|c2 b5|", "5|Nb3|d4 c3|", "6|Nc2|e2 b1 c3|", "6|Nd3|c3 a4 f4|", "6|Ne2|c3 f6 a6 e4|", "6|Nd1||d6", "6|Nf1||d6", "6|Nc1|e2|c6", "7|Nd1||f6 f7", "8|Nc1|d6|d8 d7"], "K": ["4|Ka4|a3|", "4|Kb1|b3|", "4|Ka2|a3 b2|", "4|Kb3|d2 c1|", "5|Kd5|d2 c5|", "5|Kc2|d4 c4 e4|", "5|Ka4|b3 c4 d2|", "5|Ke1|e2 b2 e3 d2|", "4|Ka1||a4", "6|Ka1||b6", "5|Kd1|d3|d5", "6|Ke1||e5 d6"], "M": ["5|Rd1 Bc2|c1 e4|", "5|Rb2 Be1|e2 e3 d2|", "5|Rc2 Ne2|d2 d3 a3|", "5|Bc1 Nb1|e4 a1 d2|", "5|Bc2 Bd2|e4 d5 a4|", "6|Qc1 Ne1|b1 c2 c3 a1|", "6|Na1 Nd1|c3 d3 a4 f4|", "6|Rf2 Kc1|d1 c2 c5 e3|", "6|Rc2 Bc1 Nd2|f6 a6 e4 f1 a2|", "6|Rc1 Bd1||e6 f6", "6|Qb1 Na1||d6 b6", "6|Ba1 Nd1||e6 c6", "5|Rc1 Ne1|a3|a5 b5", "5|Rc1 Bd1||c5 a5 e5", "5|Qc1 Nb1|b2 c4|b5 a5"], "BB": ["4|Ba1 Bd1|c3 a4|", "4|Bc1 Bb1|d2 d3|", "4|Bc1 Bd1|d2 a4 b4|", "5|Be1 Bb1|b2 e4|", "5|Ba1 Bd1|c3 e2 a5|", "5|Be1 Bd1|d2 e2 b2|", "5|Be1 Bb1|c3 d5 e5 a2|", "6|Be1 Bb1|e5 e4 d6 c2|", "6|Ba1 Bb1|d6 b5 c3 c6|", "6|Ba1 Bb1|e5 f3 a5 f5 b6|", "6|Bc1 Bf1||b6", "6|Ba1 Bd1|f2 f3|f6", "7|Ba1 Bb1||f7 b7", "8|Ba1 Bh1||c8 g8", "8|Bg1 Bb1|a5 a2|a8 f8"]};
+var NEW={"RR": ["4|Rb1 Rd1|c3 d3|", "4|Rb1 Ra1|a3 d1|", "4|Rd1 Rb1|b3 b2 d4|", "5|Rc1 Ra2|b1 c2 c5|", "5|Rb2 Re1|b5 e3 a4|", "5|Rb2 Rc1|e1 a2 b4 a1|", "5|Ra1 Rd4|b4 c2 b5 e1|", "6|Rf1 Rb1|f4 e2 d2 d5|", "6|Re5 Ra2|a5 c1 c3 d5 c4|", "5|Rc1 Rb1||e5", "6|Rd1 Rf1||b6 a6", "6|Rc1 Rf1|c3 f2|a6", "5|Re1 Rc1||d5 e5 b5", "5|Rc1 Re1|b3 d4|d5 a5", "5|Re1 Rd1|c2 d3 e2|d5 c5"], "Q": ["4|Qb3|d3|", "4|Qd3|b3|", "4|Qb2|d4 a4|", "5|Qb1|c2 c5|", "5|Qa3|a2 a4 b2|", "5|Qb3|c5 e3 d4|", "6|Qd1|d3 b4 f3 d2|", "6|Qd6|d1 c4 e5 e2|", "6|Qc6|d2 f5 e4 f1 b1|", "5|Qe1||b5", "6|Qb1||a6 b6", "6|Qd1|f4 a4|e6 c6", "7|Qe1||a7 a6 b7", "8|Qa1||a8 f8 f7", "8|Qa1|c5 g3|b8 c8 c7"], "N": ["4|Nc3|d1|", "5|Nb4|c2|", "5|Ne3|c2|", "5|Ne2|c3 b1|", "5|Na2|c2|", "5|Nb4|c2 b5|", "5|Nb3|d4 c3|", "6|Nc2|e2 b1 c3|", "6|Nd3|c3 a4 f4|", "6|Ne2|c3 f6 a6 e4|", "6|Nd1||d6", "6|Nf1||d6", "6|Nc1|e2|c6", "7|Nd1||f6 f7", "8|Nc1|d6|d8 d7"], "K": ["4|Ka4|a3|", "4|Kb1|b3|", "4|Ka2|a3 b2|", "4|Kb3|d2 c1|", "5|Kd5|d2 c5|", "5|Kc2|d4 c4 e4|", "5|Ka4|b3 c4 d2|", "5|Ke1|e2 b2 e3 d2|", "4|Ka1||a4", "6|Ka1||b6", "5|Kd1|d3|d5", "6|Ke1||e5 d6"], "M": ["5|Re2 Ba1|Re4 Ba3|", "5|Ra2 Ba1|Re2 Bc1 Bd4|", "5|Rc2 Nd2|Ra1 Na5 Re1|", "5|Bb2 Nd1|Ba3 Nc2 Nb5|", "5|Rd1 Ba2|Rb1 Bd5 Bc4 Re1|", "6|Qf1 Na1|Qe5 Nb5 Qb1 Qb2|", "6|Rf2 Ne2|Rc2 Nd4 Nc3 Nb4|", "6|Re1 Ka2|Rc4 Kb3 Kb1 Rd5|", "6|Rd2 Bf2 Nc2|Ra5 Bd4 Nb3 Ra3 Ra1|", "6|Rc1 Ba1|Rd2|c6 d6", "6|Qa1 Nc1|Qf2|d6 f6", "6|Bd1 Ne1|Bd3 Na3|a6", "5|Rd1 Nc1|Rc2 Nc3|a5 c5", "6|Rd1 Bf1|Rf4 Bc2|c6 f6", "6|Qc1 Ne1|Qd3 Na2|d6 a6"], "BB": ["4|Ba1 Bd1|c3 a4|", "4|Bc1 Bb1|d2 d3|", "4|Bc1 Bd1|d2 a4 b4|", "5|Be1 Bb1|b2 e4|", "5|Ba1 Bd1|c3 e2 a5|", "5|Be1 Bd1|d2 e2 b2|", "5|Be1 Bb1|c3 d5 e5 a2|", "6|Be1 Bb1|e5 e4 d6 c2|", "6|Ba1 Bb1|d6 b5 c3 c6|", "6|Ba1 Bb1|e5 f3 a5 f5 b6|", "6|Bc1 Bf1||b6", "6|Ba1 Bd1|f2 f3|f6", "7|Ba1 Bb1||f7 b7", "8|Ba1 Bh1||c8 g8", "8|Bg1 Bb1|a5 a2|a8 f8"]};
 var WORLDS=[
  {id:"R",name:"Rook",ic:"R",levels:["4|a1|a4|", "4|a1|d1|", "4|d4|d1|", "4|b2|b4 d2|", "4|a1|a4 d4|", "4|a4|c4 c1|", "5|c3|c5 a3 e3|", "5|a1|e1 e5 a5|", "5|c1|a2 e4 c5|", "5|e5|a5 a1 c3|", "6|a1|f6 b3 e2|", "6|c3|a6 f1 c6 f3|", "6|a1|a6 f6 f1 b4|", "5|a1||c5", "5|e1||a5", "7|Ra1||a7 g7", "8|Ra1||a8 h8", "8|Ra1|a5|a8 f8", "8|Rc1||c7 h7 c8", "8|Re1|a2 d2|d8 a8"]},
  {id:"B",name:"Bishop",ic:"B",levels:["4|a1|c3|", "4|c1|a3|", "4|b1|d3|", "4|a1|b2 d4|", "4|d1|a4|", "5|c1|a3 e3|", "5|a1|c3 e5|", "5|c3|a1 e1 a5 e5|", "5|a1|e3 c5|", "5|b1|e4 a2 d5|", "6|c1|f4 a3 d6|", "6|a1|f6 b6 f2 c3|", "6|d1|a4 f3 c6|", "5|Bd1||c5", "5|e1||b5", "6|Bc1||b6", "7|Bd1||e7", "6|c1|e3 b4|d6", "8|Bc1||d8 f8", "8|Bb1|c6|g8 c8"]},
@@ -304,41 +308,78 @@ const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦�
 const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
 
 // ---- piece drawings (with dress-up) ----
-let look={hat:"none",col:"#ffffff"};
-try{const l=JSON.parse(localStorage.getItem("lcg_look")||"null");if(l&&l.hat)look=l}catch(e){}
+let look={hat:"none",col:"#ffffff",glass:"none",neck:"none",pat:"none",treat:"star"};
+try{const l=JSON.parse(localStorage.getItem("lcg_look")||"null");if(l)look=Object.assign(look,l)}catch(e){}
 const saveLook=()=>{try{localStorage.setItem("lcg_look",JSON.stringify(look))}catch(e){}};
 const FACE=(y,o)=>o.evil
  ?`<circle cx="43" cy="${y}" r="4.5" fill="#fff"/><circle cx="57" cy="${y}" r="4.5" fill="#fff"/><circle cx="44" cy="${y+.5}" r="2.2" fill="#1d1a2b"/><circle cx="58" cy="${y+.5}" r="2.2" fill="#1d1a2b"/><path d="M36 ${y-9}l9 4M64 ${y-9}l-9 4" stroke="#1d1a2b" stroke-width="3" stroke-linecap="round"/><path d="M45 ${y+10}q5-3 10 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
  :`<circle cx="43" cy="${y}" r="4.5" fill="#24452a"/><circle cx="57" cy="${y}" r="4.5" fill="#24452a"/><circle cx="44.5" cy="${y-1.5}" r="1.5" fill="#fff"/><circle cx="58.5" cy="${y-1.5}" r="1.5" fill="#fff"/><path d="M44 ${y+8}q6 5 12 0" stroke="#24452a" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="${y+7}" r="4" fill="#ff9aa2"/><circle cx="64" cy="${y+7}" r="4" fill="#ff9aa2"/>`;
 const SHAPES={
- R:{d:"M22 88h56l-4-12H26zM30 76h40l-4-34H34zM26 42h48V20h-11v9h-8v-9h-10v9h-8v-9H26z",f:55,hat:[50,22]},
- B:{d:"M24 88h52l-4-11H28zM34 77h32c3-12 12-22 12-36 0-15-13-27-28-31-15 4-28 16-28 31 0 14 9 24 12 36z",x:'<path d="M58 20 46 36" stroke="INK" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="COL" stroke="INK" stroke-width="3.5"/>',f:52,hat:[50,12]},
- Q:{d:"M22 88h56l-4-12H26zM32 76h36l-3-30H35zM27 46h46l6-30-15 13-14-21-14 21-15-13z",x:'<g fill="#ffd23f" stroke="INK" stroke-width="3"><circle cx="21" cy="14" r="5"/><circle cx="50" cy="7" r="5"/><circle cx="79" cy="14" r="5"/></g>',f:57,hat:[50,14]},
- K:{d:"M22 88h56l-4-12H26zM32 76h36l-3-32H35zM27 44h46c0-12-10-20-23-20s-23 8-23 20zM46 2h8v7h7v8h-7v7h-8v-7h-7V9h7z",f:56,hat:[50,26]},
- N:{d:"M24 88h56l-4-12H28zM34 76h42c1-22-3-38-13-51-6-8-14-12-23-12l-2 8c-9 4-15 12-18 22-2 7 2 11 9 10l12-3c2 9-5 14-7 26z",x:'<path d="M62 22c7 9 10 22 11 38" stroke="INK" stroke-width="3.5" fill="none" stroke-linecap="round"/>',knight:1,hat:[42,15]},
- P:{d:"M28 88h44l-4-12H32zM36 76h28c-2-10-6-16-6-24h-16c0 8-4 14-6 24zM33 36a17 17 0 1 0 34 0a17 17 0 1 0-34 0",f:35,hat:[50,21]}};
+ R:{d:"M22 88h56l-4-12H26zM30 76h40l-4-34H34zM26 42h48V20h-11v9h-8v-9h-10v9h-8v-9H26z",f:55,hat:[50,22],eye:[50,55],neck:[50,71]},
+ B:{d:"M24 88h52l-4-11H28zM34 77h32c3-12 12-22 12-36 0-15-13-27-28-31-15 4-28 16-28 31 0 14 9 24 12 36z",x:'<path d="M58 20 46 36" stroke="INK" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="COL" stroke="INK" stroke-width="3.5"/>',f:52,hat:[50,12],eye:[50,52],neck:[50,71]},
+ Q:{d:"M22 88h56l-4-12H26zM32 76h36l-3-30H35zM27 46h46l6-30-15 13-14-21-14 21-15-13z",x:'<g fill="#ffd23f" stroke="INK" stroke-width="3"><circle cx="21" cy="14" r="5"/><circle cx="50" cy="7" r="5"/><circle cx="79" cy="14" r="5"/></g>',f:57,hat:[50,14],eye:[50,57],neck:[50,73]},
+ K:{d:"M22 88h56l-4-12H26zM32 76h36l-3-32H35zM27 44h46c0-12-10-20-23-20s-23 8-23 20zM46 2h8v7h7v8h-7v7h-8v-7h-7V9h7z",f:56,hat:[50,26],eye:[50,56],neck:[50,72]},
+ N:{d:"M24 88h56l-4-12H28zM34 76h42c1-22-3-38-13-51-6-8-14-12-23-12l-2 8c-9 4-15 12-18 22-2 7 2 11 9 10l12-3c2 9-5 14-7 26z",x:'<path d="M62 22c7 9 10 22 11 38" stroke="INK" stroke-width="3.5" fill="none" stroke-linecap="round"/>',knight:1,hat:[42,15],eye:[47,33],neck:[57,68],single:1},
+ P:{d:"M28 88h44l-4-12H32zM36 76h28c-2-10-6-16-6-24h-16c0 8-4 14-6 24zM33 36a17 17 0 1 0 34 0a17 17 0 1 0-34 0",f:35,hat:[50,21],eye:[50,35],neck:[50,55]}};
+const INK="#24452a";
 const HATS={
  none:()=>"",
- party:(x,y)=>`<path d="M${x-12} ${y+2}L${x} ${y-24}L${x+12} ${y+2}z" fill="#ff5a4e" stroke="#24452a" stroke-width="3" stroke-linejoin="round"/><path d="M${x-7} ${y-8}l9 3M${x-3} ${y-16}l7 3" stroke="#ffd23f" stroke-width="3"/><circle cx="${x}" cy="${y-25}" r="4" fill="#ffd23f" stroke="#24452a" stroke-width="2.5"/>`,
- bow:(x,y)=>`<path d="M${x} ${y-4}l-15-9v18zM${x} ${y-4}l15-9v18z" fill="#ff7eb6" stroke="#24452a" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-4}" r="4.5" fill="#ff7eb6" stroke="#24452a" stroke-width="3"/>`,
- flower:(x,y)=>`<g transform="translate(${x+10} ${y-6})">${[0,72,144,216,288].map(a=>`<circle cx="${7*Math.cos(a*Math.PI/180)}" cy="${7*Math.sin(a*Math.PI/180)}" r="5.5" fill="#fff36b" stroke="#24452a" stroke-width="2"/>`).join("")}<circle r="4.5" fill="#ff9f1c" stroke="#24452a" stroke-width="2"/></g>`,
- crown:(x,y)=>`<path d="M${x-14} ${y+1}l-2-18 9 8 7-12 7 12 9-8-2 18z" fill="#ffd23f" stroke="#24452a" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-7}" r="3" fill="#ff5a4e"/>`,
- cap:(x,y)=>`<path d="M${x-14} ${y+1}c0-14 28-14 28 0z" fill="#3fa9f5" stroke="#24452a" stroke-width="3"/><path d="M${x+10} ${y+1}h12" stroke="#24452a" stroke-width="5" stroke-linecap="round"/>`,
- wizard:(x,y)=>`<path d="M${x-16} ${y+2}h32L${x+4} ${y-30}z" fill="#7b5cff" stroke="#24452a" stroke-width="3" stroke-linejoin="round"/><path d="M${x-2} ${y-12}l1.5 3 3 .5-2 2 .5 3-3-1.5-3 1.5.5-3-2-2 3-.5z" fill="#ffd23f"/>`,
- tophat:(x,y)=>`<path d="M${x-16} ${y+1}h32M${x-10} ${y}v-20h20v20" fill="#24452a" stroke="#24452a" stroke-width="4" stroke-linejoin="round"/><path d="M${x-10} ${y-5}h20" stroke="#ff5a4e" stroke-width="4"/>`,
- bunny:(x,y)=>`<g fill="#fff" stroke="#24452a" stroke-width="3"><ellipse cx="${x-7}" cy="${y-14}" rx="5" ry="14"/><ellipse cx="${x+7}" cy="${y-14}" rx="5" ry="14"/></g><g fill="#ff9aa2"><ellipse cx="${x-7}" cy="${y-14}" rx="2" ry="9"/><ellipse cx="${x+7}" cy="${y-14}" rx="2" ry="9"/></g>`,
+ party:(x,y)=>`<path d="M${x-12} ${y+2}L${x} ${y-24}L${x+12} ${y+2}z" fill="#ff5a4e" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x-7} ${y-8}l9 3M${x-3} ${y-16}l7 3" stroke="#ffd23f" stroke-width="3"/><circle cx="${x}" cy="${y-25}" r="4" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/>`,
+ bow:(x,y)=>`<path d="M${x} ${y-4}l-15-9v18zM${x} ${y-4}l15-9v18z" fill="#ff7eb6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-4}" r="4.5" fill="#ff7eb6" stroke="${INK}" stroke-width="3"/>`,
+ flower:(x,y)=>`<g transform="translate(${x+10} ${y-6})">${[0,72,144,216,288].map(a=>`<circle cx="${7*Math.cos(a*Math.PI/180)}" cy="${7*Math.sin(a*Math.PI/180)}" r="5.5" fill="#fff36b" stroke="${INK}" stroke-width="2"/>`).join("")}<circle r="4.5" fill="#ff9f1c" stroke="${INK}" stroke-width="2"/></g>`,
+ crown:(x,y)=>`<path d="M${x-14} ${y+1}l-2-18 9 8 7-12 7 12 9-8-2 18z" fill="#ffd23f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-7}" r="3" fill="#ff5a4e"/>`,
+ cap:(x,y)=>`<path d="M${x-14} ${y+1}c0-14 28-14 28 0z" fill="#3fa9f5" stroke="${INK}" stroke-width="3"/><path d="M${x+10} ${y+1}h12" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`,
+ beanie:(x,y)=>`<path d="M${x-14} ${y+2}c0-18 28-18 28 0z" fill="#ff9f1c" stroke="${INK}" stroke-width="3"/><path d="M${x-14} ${y+1}h28" stroke="#fff" stroke-width="4"/><circle cx="${x}" cy="${y-15}" r="5" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`,
+ bunny:(x,y)=>`<g fill="#fff" stroke="${INK}" stroke-width="3"><ellipse cx="${x-7}" cy="${y-14}" rx="5" ry="14"/><ellipse cx="${x+7}" cy="${y-14}" rx="5" ry="14"/></g><g fill="#ff9aa2"><ellipse cx="${x-7}" cy="${y-14}" rx="2" ry="9"/><ellipse cx="${x+7}" cy="${y-14}" rx="2" ry="9"/></g>`,
+ headphones:(x,y)=>`<path d="M${x-17} ${y+8}c0-26 34-26 34 0" fill="none" stroke="${INK}" stroke-width="4"/><rect x="${x-22}" y="${y+2}" width="9" height="14" rx="4" fill="#ff5a4e" stroke="${INK}" stroke-width="2.5"/><rect x="${x+13}" y="${y+2}" width="9" height="14" rx="4" fill="#ff5a4e" stroke="${INK}" stroke-width="2.5"/>`,
+ cowboy:(x,y)=>`<path d="M${x-22} ${y}c6 5 38 5 44 0" fill="none" stroke="${INK}" stroke-width="3"/><path d="M${x-21} ${y-1}c8 4 34 4 42 0l-4-3H${x-17}z" fill="#c68642" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x-11} ${y-3}c-1-10 2-15 6-15 3 0 3 3 5 3s2-3 5-3c4 0 7 5 6 15z" fill="#c68642" stroke="${INK}" stroke-width="3"/>`,
+ chef:(x,y)=>`<path d="M${x-11} ${y+1}v-8c-9-1-9-14 0-13 1-7 21-7 22 0 9-1 9 12 0 13v8z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+ tophat:(x,y)=>`<path d="M${x-16} ${y+1}h32M${x-10} ${y}v-20h20v20" fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M${x-10} ${y-5}h20" stroke="#ff5a4e" stroke-width="4"/>`,
+ pirate:(x,y)=>`<path d="M${x-20} ${y+1}c4-16 36-16 40 0c-6-4-34-4-40 0z" fill="#2b2b3a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-6}" r="3.5" fill="#fff"/><path d="M${x-3} ${y-1}l6-3M${x+3} ${y-1}l-6-3" stroke="#fff" stroke-width="1.6"/>`,
+ wizard:(x,y)=>`<path d="M${x-16} ${y+2}h32L${x+4} ${y-30}z" fill="#7b5cff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x-2} ${y-12}l1.5 3 3 .5-2 2 .5 3-3-1.5-3 1.5.5-3-2-2 3-.5z" fill="#ffd23f"/>`,
  halo:(x,y)=>`<ellipse cx="${x}" cy="${y-10}" rx="15" ry="5" fill="none" stroke="#ffd23f" stroke-width="5"/>`};
-const HATLIST=[["none",0],["bow",0],["party",4],["flower",10],["cap",18],["bunny",28],["crown",40],["tophat",55],["wizard",75],["halo",100]];
-const COLLIST=[["#ffffff",0],["#ffd6e7",6],["#d4efff",14],["#d9f7c8",22],["#fff3a6",32],["#e6dcff",45],["#ffd9b3",60],["#c8fff4",85]];
-function piece(t,o={}){const S=SHAPES[t],ink=o.evil?"#1d1a2b":"#24452a",col=o.col||(o.evil?"#3a3550":"#ffffff");
- let s=`<path d="${S.d}" fill="${col}" stroke="${ink}" stroke-width="${t==="P"?3.5:4}" stroke-linejoin="round"/>`+(S.x||"").replace(/INK/g,ink).replace(/COL/g,col);
- if(S.knight)s+=o.evil?`<circle cx="47" cy="33" r="5" fill="#fff"/><circle cx="46" cy="34" r="2.3" fill="#1d1a2b"/><path d="M40 25l10 4" stroke="#1d1a2b" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="47" r="2.5" fill="#fff"/>`:`<circle cx="47" cy="33" r="5" fill="#24452a"/><circle cx="48.5" cy="31.5" r="1.7" fill="#fff"/><circle cx="26" cy="47" r="2.5" fill="#24452a"/><circle cx="41" cy="45" r="4" fill="#ff9aa2"/><path d="M30 54q5 3 9-1" stroke="#24452a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const lens=(kind,x,y)=>({
+ round:`<circle cx="${x}" cy="${y}" r="7.5" fill="rgba(255,255,255,.3)" stroke="${INK}" stroke-width="2.5"/>`,
+ sun:`<rect x="${x-8}" y="${y-6}" width="16" height="12" rx="5" fill="#24303a" stroke="${INK}" stroke-width="2"/><path d="M${x-4} ${y-3}l3-1" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+ heart:`<path d="M${x} ${y+7}c-11-7-10-15-5-15 3 0 5 3 5 3s2-3 5-3c5 0 6 8-5 15z" fill="#ff6fa5" stroke="${INK}" stroke-width="2"/>`,
+ star:`<path d="M${x} ${y-9}l2.6 5.6 6.1.6-4.6 4.1 1.4 6-5.5-3.2-5.5 3.2 1.4-6-4.6-4.1 6.1-.6z" fill="#ffd23f" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`})[kind];
+const GLASSES=(kind,S)=>{if(kind==="none")return "";const [x,y]=S.eye;
+ if(S.single)return lens(kind,x,y)+`<path d="M${x+7} ${y}l8 -2" stroke="${INK}" stroke-width="2.5"/>`;
+ return lens(kind,x-7,y)+lens(kind,x+7,y)+`<path d="M${x-1.5} ${y-1}h3" stroke="${INK}" stroke-width="2.5"/>`};
+const NECKS={
+ none:()=>"",
+ bowtie:(x,y)=>`<path d="M${x} ${y}l-11-7v14zM${x} ${y}l11-7v14z" fill="#ff5a4e" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="3.5" fill="#ff5a4e" stroke="${INK}" stroke-width="2.5"/>`,
+ pearls:(x,y)=>[-12,-6,0,6,12].map(d=>`<circle cx="${x+d}" cy="${y-4+Math.abs(d)*-.25+5}" r="3.3" fill="#fffaf0" stroke="${INK}" stroke-width="1.6"/>`).join(""),
+ scarf:(x,y)=>`<rect x="${x-17}" y="${y-5}" width="34" height="9" rx="4" fill="#3fa9f5" stroke="${INK}" stroke-width="2.5"/><path d="M${x+6} ${y+3}l3 13h7l-3-13" fill="#3fa9f5" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x-9} ${y-5}v9M${x} ${y-5}v9" stroke="#fff" stroke-width="3"/>`,
+ lei:(x,y)=>[-14,-7,0,7,14].map((d,i)=>`<circle cx="${x+d}" cy="${y+1+Math.abs(d)*-.2+2}" r="4" fill="${["#ff6fa5","#ffd23f","#ff9f1c","#b28dff","#7cc95a"][i]}" stroke="${INK}" stroke-width="1.5"/>`).join(""),
+ medal:(x,y)=>`<path d="M${x-8} ${y-6}l8 10 8-10" fill="none" stroke="#3fa9f5" stroke-width="5"/><circle cx="${x}" cy="${y+8}" r="6.5" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/><path d="M${x} ${y+5}v6" stroke="#c99a00" stroke-width="2"/>`};
+const MOTIF={dots:'<circle cx="6" cy="6" r="2.2" fill="#ff7eb6"/>',stripes:'<rect width="12" height="4" fill="#8fd3ff"/>',hearts:'<path d="M6 10c-5-3-4.5-7-2-7 1.3 0 2 1.3 2 1.3S6.7 3 8 3c2.5 0 3 4-2 7z" fill="#ff6fa5"/>',
+ checks:'<rect width="6" height="6" fill="#c9b8ff"/><rect x="6" y="6" width="6" height="6" fill="#c9b8ff"/>',stars:'<path d="M6 1.5l1.3 2.9 3.1.3-2.4 2.1.7 3.1L6 8.3 3.3 9.9 4 6.8 1.6 4.7l3.1-.3z" fill="#ffc400"/>'};
+function piece(t,o={}){const S=SHAPES[t],ink=o.evil?"#1d1a2b":INK,col=o.col||(o.evil?"#3a3550":"#ffffff");let defs="",fill=col;
+ if(o.pat&&o.pat!=="none"&&MOTIF[o.pat]){const id="pt-"+o.pat+"-"+col.slice(1);defs=`<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="12" height="12"${o.pat==="stripes"?' patternTransform="rotate(45)"':""}><rect width="12" height="12" fill="${col}"/>${MOTIF[o.pat]}</pattern></defs>`;fill=`url(#${id})`}
+ let s=defs+`<path d="${S.d}" fill="${fill}" stroke="${ink}" stroke-width="${t==="P"?3.5:4}" stroke-linejoin="round"/>`+(S.x||"").replace(/INK/g,ink).replace(/COL/g,col);
+ if(S.knight)s+=o.evil?`<circle cx="47" cy="33" r="5" fill="#fff"/><circle cx="46" cy="34" r="2.3" fill="#1d1a2b"/><path d="M40 25l10 4" stroke="#1d1a2b" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="47" r="2.5" fill="#fff"/>`:`<circle cx="47" cy="33" r="5" fill="${INK}"/><circle cx="48.5" cy="31.5" r="1.7" fill="#fff"/><circle cx="26" cy="47" r="2.5" fill="${INK}"/><circle cx="41" cy="45" r="4" fill="#ff9aa2"/><path d="M30 54q5 3 9-1" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
  else s+=FACE(S.f,o);
+ if(o.neck&&NECKS[o.neck])s+=NECKS[o.neck](S.neck[0],S.neck[1]);
+ if(o.glass)s+=GLASSES(o.glass,S);
  if(o.hat&&HATS[o.hat])s+=HATS[o.hat](S.hat[0],S.hat[1]);
  return `<svg viewBox="0 -14 100 114">${s}</svg>`}
-const mine=t=>piece(t,{hat:look.hat,col:look.col});
+const mine=t=>piece(t,look);
 const PAWN=piece("P",{evil:1});
-const STAR='<svg viewBox="0 0 100 100"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="#ffd23f" stroke="#e09b00" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="48" r="3.5" fill="#7a5200"/><circle cx="58" cy="48" r="3.5" fill="#7a5200"/><path d="M44 57q6 5 12 0" stroke="#7a5200" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+const STARIN='<path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="#ffd23f" stroke="#e09b00" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="48" r="3.5" fill="#7a5200"/><circle cx="58" cy="48" r="3.5" fill="#7a5200"/><path d="M44 57q6 5 12 0" stroke="#7a5200" stroke-width="3" fill="none" stroke-linecap="round"/>';
+const TREATS={star:"⭐",donut:"🍩",strawberry:"🍓",cookie:"🍪",cupcake:"🧁",apple:"🍎",candy:"🍬",balloon:"🎈",butterfly:"🦋",icecream:"🍦",cherry:"🍒",gem:"💎",carrot:"🥕",present:"🎁"};
+const treatIn=k=>k==="star"?STARIN:`<text x="50" y="76" font-size="70" text-anchor="middle">${TREATS[k]||"⭐"}</text>`;
+// a treat on the board; o = piece type that must collect it (badge in the corner)
+const BADGE={R:"#3fa9f5",B:"#b28dff",N:"#ff9f1c",Q:"#ff6fa5",K:"#ffd23f"};
+const TREAT=o=>o?`<svg viewBox="0 0 100 100" overflow="visible"><g transform="translate(-6 -6) scale(.8)">${treatIn(look.treat)}</g><circle cx="70" cy="70" r="29" fill="${BADGE[o]}" stroke="${INK}" stroke-width="4"/>${piece(o,{}).replace('<svg viewBox','<svg x="45" y="40" width="50" height="57" viewBox')}</svg>`:`<svg viewBox="0 0 100 100">${treatIn(look.treat)}</svg>`;
+const STAR=TREAT();
+const HATLIST=[["none",0],["bow",0],["party",4],["flower",10],["cap",18],["beanie",24],["bunny",30],["headphones",38],["crown",46],["cowboy",56],["chef",66],["tophat",78],["pirate",90],["wizard",110],["halo",140]];
+const GLASSLIST=[["none",0],["round",8],["heart",20],["sun",35],["star",60]];
+const NECKLIST=[["none",0],["bowtie",6],["pearls",16],["scarf",28],["lei",45],["medal",70]];
+const COLLIST=[["#ffffff",0],["#ffd6e7",6],["#d4efff",14],["#d9f7c8",22],["#fff3a6",32],["#e6dcff",45],["#ffd9b3",60],["#c8fff4",85],["#ff9aa2",95],["#9ad0ff",105],["#a6e3a1",120],["#ffcf70",135],["#c3a6ff",150],["#8ee6d0",170],["#ffe066",190],["#ff8fd0",220]];
+const PATLIST=[["none",0],["dots",15],["stripes",32],["hearts",50],["checks",75],["stars",100]];
+const TREATLIST=[["star",0],["donut",0],["strawberry",5],["cookie",12],["cupcake",20],["apple",28],["candy",36],["balloon",44],["butterfly",55],["icecream",65],["cherry",80],["carrot",95],["present",115],["gem",140]];
+
 const BIGSTAR=on=>`<svg viewBox="0 0 100 100"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${on?'#ffd23f':'#e6ecef'}" stroke="${on?'#e09b00':'#c3ccd1'}" stroke-width="5" stroke-linejoin="round"/></svg>`;
 
 // ---- progress ----
@@ -400,12 +441,14 @@ function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").
 $("zoom").onclick=()=>$("zoom").classList.remove("on");
 
 // ---- dress up ----
+const SECTIONS=[["Hats","hat",HATLIST],["Glasses","glass",GLASSLIST],["Neck","neck",NECKLIST],["Colours","col",COLLIST],["Patterns","pat",PATLIST],["What to collect","treat",TREATLIST]];
 function renderWardrobe(){const ts=totalStars();
- $("hero").innerHTML=mine("R");$("wardTitle").textContent="⭐ "+ts+" stars collected";
- $("hats").innerHTML=HATLIST.map(([k,need])=>{const lock=ts<need;return `<button class="item${look.hat===k?" on":""}${lock?" lock":""}" data-h="${k}" ${lock?"disabled":""}>${k==="none"?'<span style="font-size:30px">🚫</span>':piece("R",{hat:k,col:look.col})}${lock?`<span class="need">⭐${need}</span>`:""}</button>`}).join("");
- $("cols").innerHTML=COLLIST.map(([c,need])=>{const lock=ts<need;return `<button class="item${look.col===c?" on":""}${lock?" lock":""}" data-c="${c}" ${lock?"disabled":""}><span class="swatch" style="background:${c}"></span>${lock?`<span class="need">⭐${need}</span>`:""}</button>`}).join("");
- $("hats").querySelectorAll(".item:not(.lock)").forEach(b=>b.onclick=()=>{look.hat=b.dataset.h;saveLook();sPick();renderWardrobe()});
- $("cols").querySelectorAll(".item:not(.lock)").forEach(b=>b.onclick=()=>{look.col=b.dataset.c;saveLook();sPick();renderWardrobe()});
+ $("hero").innerHTML=mine("R")+`<span style="position:absolute;right:-6px;bottom:6px;width:38%;aspect-ratio:1">${STAR}</span>`;$("hero").style.position="relative";
+ $("wardTitle").textContent="⭐ "+ts+" stars collected";
+ $("shelf").innerHTML=SECTIONS.map(([title,key,list])=>`<h3>${title}</h3><div class="items">`+list.map(([v,need])=>{const lock=ts<need,on=look[key]===v;
+  const pv=key==="col"?`<span class="swatch" style="background:${v}"></span>`:key==="treat"?`<svg viewBox="0 0 100 100">${treatIn(v)}</svg>`:(v==="none"?'<span style="font-size:30px">🚫</span>':piece(key==="glass"||key==="neck"?"P":"R",Object.assign({},look,{[key]:v})));
+  return `<button class="item${on?" on":""}${lock?" lock":""}" data-k="${key}" data-v="${v}" ${lock?"disabled":""}>${pv}${lock?`<span class="need">⭐${need}</span>`:""}</button>`}).join("")+`</div>`).join("");
+ $("shelf").querySelectorAll(".item:not(.lock)").forEach(b=>b.onclick=()=>{look[b.dataset.k]=b.dataset.v;saveLook();sPick();const st=$("shelf").scrollTop;renderWardrobe();$("shelf").scrollTop=st});
 }
 
 // ---- puzzle play ----
@@ -414,25 +457,25 @@ function cells(b,n,onTap){let h="";for(let y=0;y<n;y++)for(let c=0;c<n;c++){cons
 function start(i){
  const lv=parse(W.levels[i],W.id[0]);let uid=0;
  G={i,lv,n:lv.n,types:lv.types,ps:lv.start.slice(),sel:lv.start.length===1?0:-1,
-  stars:lv.stars.map(x=>({id:"s"+uid++,x})),pawns:lv.pawns.map(x=>({id:"p"+uid++,x})),
+  stars:lv.stars.map(x=>({id:"s"+uid++,x,o:lv.own[x]})),pawns:lv.pawns.map(x=>({id:"p"+uid++,x})),
   moves:0,hist:[],busy:false,par:solve(lv),speed:lv.speed,hinted:false,hint:null};
  buildBoard();show("play");draw(true);
 }
 function buildBoard(){
  const b=$("board"),n=G.n;let h=cells(b,n);
  if(G.pawns.length)h+=`<div class="goal" style="height:${100/n}%"></div>`;
- b.innerHTML=h+G.types.map((t,k)=>`<div class="tok me" id="m${k}">${mine(t)}</div>`).join("")+G.stars.map(s=>`<div class="tok star" id="${s.id}">${STAR}</div>`).join("")+G.pawns.map(p=>`<div class="tok pawn" id="${p.id}">${PAWN}</div>`).join("");
+ b.innerHTML=h+G.types.map((t,k)=>`<div class="tok me" id="m${k}">${mine(t)}</div>`).join("")+G.stars.map(s=>`<div class="tok star${s.o?" tag":""}" id="${s.id}">${TREAT(s.o)}</div>`).join("")+G.pawns.map(p=>`<div class="tok pawn" id="${p.id}">${PAWN}</div>`).join("");
  b.querySelectorAll(".cell").forEach(c=>c.onclick=()=>tap(+c.dataset.i));
 }
 const occ=()=>G.stars.map(s=>s.x).concat(G.pawns.map(p=>p.x));
-const legalFor=k=>legal(G.types[k],G.n,G.ps[k],occ(),G.ps.filter((_,j)=>j!==k));
+const legalFor=k=>legal(G.types[k],G.n,G.ps[k],occ(),G.ps.filter((_,j)=>j!==k).concat(G.stars.filter(s=>s.o&&s.o!==G.types[k]).map(s=>s.x)));
 function draw(instant){
  G.ps.forEach((p,k)=>{const el=$("m"+k);place(el,p,G.n,instant);el.classList.toggle("sel",G.sel===k&&G.ps.length>1);el.classList.toggle("pick",G.sel<0)});
  G.stars.forEach(s=>place($(s.id),s.x,G.n,instant));G.pawns.forEach(p=>place($(p.id),p.x,G.n,instant));
  const o=occ(),L=G.sel>=0?legalFor(G.sel):[];
  $("board").querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.classList.toggle("can",L.includes(i));c.classList.toggle("hit",o.includes(i));c.classList.toggle("hint",!!G.hint&&G.hint[1]===i)});
  $("plLv").textContent=W.name+" "+(G.i+1);
- $("plLeft").textContent=" · "+(G.pawns.length?"♟":"⭐")+" "+(G.stars.length+G.pawns.length);
+ $("plLeft").textContent=" · "+(G.pawns.length?"♟":TREATS[look.treat])+" "+(G.stars.length+G.pawns.length);
  $("undo").style.visibility=G.hist.length?"visible":"hidden";
 }
 function wobble(k){const m=$("m"+k);m.classList.remove("wob");m.offsetWidth;m.classList.add("wob");sNo()}
