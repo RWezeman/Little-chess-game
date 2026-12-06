@@ -540,7 +540,8 @@ $("retry").onclick=()=>{$("lose").classList.remove("on");start(G.i)};
 window.addEventListener("resize",()=>{if(G&&$("play").classList.contains("on"))draw(true);if(D&&$("duel").classList.contains("on"))drawDuel(true)});
 
 // ---- play modes: pawn race & little monsters ----
-let D=null,setup={race:{n:6,bot:false},mon:{lvl:0}};
+let D=null,setup={race:{n:6,bot:false},mon:{lvl:0,side:"pawns"}};
+const MONP=[{t:"R",name:"Rook",sub:"Sleepy pawns · Easy",ic:"🙂",lazy:.55},{t:"R",name:"Rook",sub:"Clever pawns · Medium",ic:"🤔",lazy:.1},{t:"Q",name:"Queen",sub:"Clever pawns · Easy",ic:"😎",lazy:.1}];
 const MON=[{t:"R",name:"Sleepy rook",sub:"Easy",ic:"😴",lazy:.5},{t:"R",name:"Rook",sub:"Medium",ic:"🙂",lazy:.1},{t:"Q",name:"Queen",sub:"Hard",ic:"😈",lazy:0}];
 $("modeRace").onclick=()=>openSetup("race");$("modeMon").onclick=()=>openSetup("mon");
 function openSetup(m){
@@ -554,9 +555,13 @@ function openSetup(m){
   $("setBody").querySelectorAll("[data-bot]").forEach(b=>b.onclick=()=>{S.bot=b.dataset.bot==="1";openSetup(m)});
   $("setBody").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;openSetup(m)});
  }else{
-  $("setBody").innerHTML=`<p class="setlabel">Who is the monster?</p>`+MON.map((x,i)=>`<button class="opt${S.lvl===i?" on":""}" data-l="${i}"><span class="ic">${piece(x.t,{evil:1})}</span><span>${x.ic} ${x.name}<small>${x.sub}</small></span></button>`).join("")
-   +`<p style="color:#fff;text-shadow:0 1px 0 #3b8f3a;text-align:center;margin:4px 16px;flex:none">You are the pawns! Get one pawn to the top, or catch the monster, to win.</p>`;
+  const sides=[["pawns","♟","I am the pawns","The phone is the monster"],["monster","👾","I am the monster","The phone plays the pawns"],["two","👨‍👧","Two players","One plays pawns, one the monster"]];
+  const list=S.side==="monster"?MONP:MON;
+  $("setBody").innerHTML=`<p class="setlabel">Who plays?</p>`+sides.map(([k,ic,nm,sub])=>`<button class="opt${S.side===k?" on":""}" data-side="${k}"><span class="ic">${ic}</span><span>${nm}<small>${sub}</small></span></button>`).join("")
+   +`<p class="setlabel">Which monster?</p>`+list.map((x,i)=>`<button class="opt${S.lvl===i?" on":""}" data-l="${i}"><span class="ic">${piece(x.t,{evil:1})}</span><span>${S.side==="two"?x.name:x.ic+" "+x.name}<small>${S.side==="two"?(x.t==="Q"?"Strong monster":"Normal monster"):x.sub}</small></span></button>`).join("")
+   +`<p style="color:#fff;text-shadow:0 1px 0 #3b8f3a;text-align:center;margin:4px 16px;flex:none">${S.side==="monster"?"You are the monster! Catch all the pawns before one gets to the top.":S.side==="two"?"Pawns win by reaching the top or catching the monster. The monster wins by catching all pawns.":"You are the pawns! Get one pawn to the top, or catch the monster, to win."}</p>`;
   $("setBody").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lvl=+b.dataset.l;openSetup(m)});
+  $("setBody").querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{S.side=b.dataset.side;openSetup(m)});
  }
  $("setGo").onclick=()=>startDuel(m);show("setup");
 }
@@ -564,8 +569,9 @@ function startDuel(m){
  const S=setup[m];
  if(m==="race"){const C=S.n,R=8;D={m,C,R,n:C,bot:S.bot,w:[],b:[],ep:-1,turn:"w",sel:-1,hist:[],busy:false};
   for(let c=0;c<C;c++){D.w.push(1*C+c);D.b.push((R-2)*C+c)}}
- else{const n=6,mo=MON[S.lvl];D={m,C:n,R:n,n,mon:mo,w:[],ep:-1,e:(n-1)*n+Math.floor(Math.random()*n),turn:"w",sel:-1,hist:[],busy:false};for(let c=0;c<n;c++)D.w.push(n+c)}
+ else{const n=6,mo=(S.side==="monster"?MONP:MON)[S.lvl];D={m,C:n,R:n,n,mon:mo,side:S.side,w:[],ep:-1,e:(n-1)*n+Math.floor(Math.random()*n),turn:"w",sel:-1,hist:[],busy:false};for(let c=0;c<n;c++)D.w.push(n+c)}
  buildDuel();show("duel");drawDuel(true);
+ if(D.m==="mon"&&D.side==="monster"){D.busy=true;drawDuel();setTimeout(pawnAI,800)}
 }
 function placeRC(el,i,instant){const C=D.C,R=D.R,c=i%C,r=(i/C)|0;if(instant)el.style.transition="none";el.style.width=100/C+"%";el.style.height=100/R+"%";el.style.left=c*100/C+"%";el.style.top=(R-1-r)*100/R+"%";if(instant){el.offsetHeight;el.style.transition=""}}
 function buildDuel(){const b=$("dboard"),C=D.C,R=D.R;let h="";
@@ -574,7 +580,7 @@ function buildDuel(){const b=$("dboard"),C=D.C,R=D.R;let h="";
  b.style.width=`min(98vw, calc((100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * ${C/R}))`;
  h+=`<div class="goal top" style="height:${100/R}%"></div>`;
  if(D.m==="race")h+=`<div class="goal" style="height:${100/R}%"></div>`;
- h+=D.w.map((_,k)=>`<div class="tok wp" id="w${k}">${piece("P",D.m==="mon"?{hat:look.hat,col:look.col}:{})}</div>`).join("");
+ h+=D.w.map((_,k)=>`<div class="tok wp" id="w${k}">${piece("P",D.m==="mon"&&D.side!=="monster"?look:{})}</div>`).join("");
  if(D.m==="race")h+=D.b.map((_,k)=>`<div class="tok bp" id="b${k}">${PAWN}</div>`).join("");else h+=`<div class="tok" id="en">${piece(D.mon.t,{evil:1})}</div>`;
  b.innerHTML=h;b.querySelectorAll(".cell").forEach(c=>c.onclick=()=>duelTap(+c.dataset.i));}
 const alive=a=>a.map((x,k)=>[x,k]).filter(([x])=>x>=0);
@@ -586,14 +592,20 @@ function pawnMoves(color,x){const C=D.C,R=D.R,c=x%C,r=(x/C)|0,dir=color==="w"?1:
 function drawDuel(instant){
  D.w.forEach((x,k)=>{const el=$("w"+k);if(x<0){el.style.display="none";return}el.style.display="";placeRC(el,x,instant);el.classList.toggle("sel2",D.sel===k&&D.turn==="w");el.classList.toggle("pick",D.turn==="w"&&D.sel<0&&!D.busy)});
  if(D.m==="race")D.b.forEach((x,k)=>{const el=$("b"+k);if(x<0){el.style.display="none";return}el.style.display="";placeRC(el,x,instant);el.classList.toggle("sel2",D.sel===k&&D.turn==="b");el.classList.toggle("pick",D.turn==="b"&&!D.bot&&D.sel<0&&!D.busy)});
- else placeRC($("en"),D.e,instant);
- const arr=D.turn==="w"?D.w:D.b,L=D.sel>=0&&arr?pawnMoves(D.turn,arr[D.sel]):[];
- $("dboard").querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.classList.toggle("can",L.includes(i));c.classList.toggle("hit",false)});
+ else{const el=$("en");placeRC(el,D.e,instant);const my=D.turn==="b"&&D.side!=="pawns"&&!D.busy;el.classList.toggle("sel2",my);el.classList.toggle("pick",false)}
+ const monHuman=D.m==="mon"&&D.turn==="b"&&D.side!=="pawns"&&!D.busy;
+ const arr=D.turn==="w"?D.w:D.b,L=monHuman?legal(D.mon.t,D.n,D.e,alive(D.w).map(([x])=>x),[]):(D.sel>=0&&arr&&D.turn==="w"||D.m==="race"&&D.sel>=0?pawnMoves(D.turn,arr[D.sel]):[]);
+ $("dboard").querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.classList.toggle("can",L.includes(i));c.classList.toggle("hit",monHuman&&D.w.includes(i))});
  const t=$("turn");t.className="turn"+(D.turn==="b"?" b":"");
- t.innerHTML=D.m==="mon"?(D.turn==="w"?piece("P",{hat:look.hat,col:look.col})+" Your turn":piece(D.mon.t,{evil:1})+" Monster…"):(D.turn==="w"?piece("P",{})+(D.bot?" Your turn":" White's turn"):PAWN+(D.bot?" Phone…":" Black's turn"));
+ t.innerHTML=D.m==="mon"?(D.turn==="w"?piece("P",D.side!=="monster"?look:{})+({pawns:" Your turn",monster:" Pawns…",two:" Pawns' turn"})[D.side]:piece(D.mon.t,{evil:1})+({pawns:" Monster…",monster:" Your turn",two:" Monster's turn"})[D.side]):(D.turn==="w"?piece("P",{})+(D.bot?" Your turn":" White's turn"):PAWN+(D.bot?" Phone…":" Black's turn"));
  $("duelUndo").style.visibility=D.hist.length&&!D.busy?"visible":"hidden";
 }
-function duelTap(i){if(!D||D.busy)return;if(D.turn==="b"&&(D.bot||D.m==="mon"))return;
+function duelTap(i){if(!D||D.busy)return;
+ if(D.m==="mon"){
+  if(D.turn==="b"){if(D.side==="pawns")return;const L=legal(D.mon.t,D.n,D.e,alive(D.w).map(([x])=>x),[]);
+   if(!L.includes(i)){sNo();return}D.hist.push(JSON.stringify({w:D.w,e:D.e,turn:D.turn}));applyMonster(i);return}
+  if(D.side==="monster")return}
+ else if(D.turn==="b"&&D.bot)return;
  const arr=D.turn==="w"?D.w:D.b,k=arr.indexOf(i);
  if(k>=0){D.sel=k;sPick();drawDuel();return}
  if(D.sel<0){const can=alive(arr).filter(([x])=>pawnMoves(D.turn,x).includes(i));if(can.length===1)D.sel=can[0][1];else{sNo();return}}
@@ -608,10 +620,12 @@ function doPawn(color,k,to){const C=D.C,R=D.R,arr=color==="w"?D.w:D.b,from=arr[k
   if(j<0&&to===D.ep&&D.epBy!==color)j=opp.indexOf(to+(color==="w"?-C:C));   // en passant: the pawn that jumped past
   if(j>=0){opp[j]=-1;$(oc+j).classList.add("gone");sGet()}else sStep();
   const jumped=Math.abs(to-from)===2*C;D.ep=jumped?(from+to)/2:-1;D.epBy=jumped?color:null}
- else if(to===D.e){arr[k]=to;D.sel=-1;$("en").classList.add("gone");sGet();finish("You caught the monster!","🎉",true);return}
+ else if(to===D.e){arr[k]=to;D.sel=-1;$("en").classList.add("gone");sGet();
+  if(D.side==="monster")finish("A pawn caught you! Try again?","🙈",false);else finish(D.side==="two"?"The pawns caught the monster!":"You caught the monster!","🎉",true);return}
  else sStep();
  arr[k]=to;D.sel=-1;const r=(to/C)|0;
- if(color==="w"&&r===R-1){finish(D.m==="mon"?"A pawn got home! You win!":(D.bot?"You win!":"White wins!"),D.m==="mon"?"🏆":piece("P",{}),true);return}
+ if(color==="w"&&r===R-1&&D.m==="mon"&&D.side==="monster"){finish("A pawn got home! Try again?","🙈",false);return}
+ if(color==="w"&&r===R-1){finish(D.m==="mon"?(D.side==="two"?"A pawn got home! The pawns win!":"A pawn got home! You win!"):(D.bot?"You win!":"White wins!"),D.m==="mon"?"🏆":piece("P",{}),true);return}
  if(color==="b"&&r===0){finish(D.bot?"The phone wins this time!":"Black wins!",PAWN,!D.bot);return}
  nextTurn();
 }
@@ -620,7 +634,7 @@ function nextTurn(){
   if(!alive(arr).length||!alive(arr).some(([x])=>pawnMoves(D.turn,x).length)){const winner=D.turn==="w"?"b":"w";
    finish(winner==="w"?(D.bot?"You win! Black can't move.":"White wins!"):(D.bot?"The phone wins this time!":"Black wins!"),winner==="w"?piece("P",{}):PAWN,winner==="w"||!D.bot);return}
   drawDuel();if(D.turn==="b"&&D.bot){D.busy=true;drawDuel();setTimeout(botRace,650)}}
- else{D.turn="b";D.busy=true;drawDuel();setTimeout(monsterMove,700)}
+ else{D.turn="b";if(D.side==="pawns"){D.busy=true;drawDuel();setTimeout(monsterMove,700)}else{D.busy=false;drawDuel()}}
 }
 function botRace(){const C=D.C,R=D.R,mv=[];
  const wAtt=new Set();alive(D.w).forEach(([x])=>{const c=x%C,r=(x/C)|0;[c-1,c+1].forEach(cc=>{if(cc>=0&&cc<C&&r+1<R)wAtt.add((r+1)*C+cc)})});
@@ -641,10 +655,25 @@ function monsterMove(){const n=D.n,mo=D.mon,pw=alive(D.w).map(([x])=>x);
  else{const safe=L.filter(x=>!attacked(-1).has(x)&&!pw.includes(x));to=(safe.length?safe:L)[Math.floor(Math.random()*(safe.length?safe:L).length)]}
  D.busy=false;
  if(to==null){D.turn="w";drawDuel();return}
- const j=D.w.indexOf(to);D.e=to;if(j>=0){D.w[j]=-1;$("w"+j).classList.add("gone");sNo()}else sStep();
- if(!alive(D.w).length){finish("The monster caught all pawns! Try again?","🙈",false);return}
- D.turn="w";drawDuel();
- if(!alive(D.w).some(([x])=>pawnMoves("w",x).length)){D.turn="b";D.busy=true;drawDuel();setTimeout(monsterMove,700)}
+ applyMonster(to);
+}
+function applyMonster(to){const j=D.w.indexOf(to);D.e=to;if(j>=0){D.w[j]=-1;$("w"+j).classList.add("gone");D.side==="pawns"?sNo():sGet()}else sStep();
+ if(!alive(D.w).length){if(D.side==="pawns")finish("The monster caught all pawns! Try again?","🙈",false);else finish(D.side==="two"?"The monster caught all pawns!":"You caught all the pawns!","🎉",true);return}
+ D.turn="w";
+ if(!alive(D.w).some(([x])=>pawnMoves("w",x).length)){D.turn="b";if(D.side==="pawns"){D.busy=true;drawDuel();setTimeout(monsterMove,700)}else drawDuel();return}
+ if(D.side==="monster"){D.busy=true;drawDuel();setTimeout(pawnAI,700)}else drawDuel();
+}
+// the phone plays the pawns: catch the monster, run home, stay protected, avoid the monster
+function pawnAI(){const n=D.n,pw=alive(D.w),mo=D.mon,mv=[];D.busy=false;
+ const reach=new Set(legal(mo.t,n,D.e,pw.map(([x])=>x),[]));
+ pw.forEach(([x,k])=>pawnMoves("w",x).forEach(to=>{const c=to%n,r=(to/n)|0;let s=Math.random()*1.5+r;
+  if(to===D.e)s+=1000;if(r===n-1)s+=500;
+  const guarded=pw.some(([y])=>y!==x&&((y/n)|0)===r-1&&Math.abs(y%n-c)===1);
+  if(reach.has(to)&&to!==D.e)s-=guarded?2:12;
+  mv.push([s,k,to])}));
+ if(!mv.length){D.turn="b";drawDuel();return}
+ mv.sort((a,b)=>b[0]-a[0]);const p=Math.random()<mo.lazy?mv[Math.floor(Math.random()*mv.length)]:mv[0];
+ if(mv[0][0]>=500)doPawn("w",mv[0][1],mv[0][2]);else doPawn("w",p[1],p[2]);
 }
 $("duelUndo").onclick=()=>{if(!D||D.busy||!D.hist.length)return;const s=JSON.parse(D.hist.pop());Object.assign(D,s);D.sel=-1;buildDuel();drawDuel(true)};
 $("duelBack").onclick=()=>openSetup(D?D.m:"race");
