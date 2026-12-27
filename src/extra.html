@@ -76,6 +76,13 @@
 .cell.danger{background-image:repeating-linear-gradient(45deg,rgba(240,50,40,.5) 0 7px,transparent 7px 14px)}
 .tok.enemy svg{width:86%;height:86%}
 .info{overflow:hidden;text-overflow:ellipsis}
+.goldst .ge{display:inline-block}
+.goldst .ge,.rareprize.gold,#zoomBig.gold{filter:sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08) drop-shadow(0 0 10px #ffd23f)}
+.stk.goldst{background:conic-gradient(from var(--a),#ff6fa5,#ffd23f,#7cc95a,#3fa9f5,#b28dff,#ff6fa5);box-shadow:0 4px 0 #c99a00;animation:spinbg 4s linear infinite}
+.stk.goldegg{border-color:#ffd23f;color:#ffd23f}
+.goldov .card{background:radial-gradient(#fffbe0,#fff 70%);box-shadow:0 10px 0 #c99a00,0 0 40px #ffe26b}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spinbg{to{--a:360deg}}
 #zoom{background:rgba(36,69,42,.55)}
 #zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
 #zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}

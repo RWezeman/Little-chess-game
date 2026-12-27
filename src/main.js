@@ -1,7 +1,11 @@
 {
 const $=id=>document.getElementById(id);
-const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
-const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
+const SEG=s=>typeof Intl!=="undefined"&&Intl.Segmenter?[...new Intl.Segmenter().segment(s)].map(g=>g.segment):[...s];
+const EMO=c=>/\p{Emoji_Presentation}/u.test(c)?c:c+"\uFE0F";
+const STICK=SEG("🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨").map(c=>c.replace(/\uFE0F/g,"")).filter((c,i,a)=>c.trim()&&a.indexOf(c)===i).map(EMO);
+const RARE=SEG("🧚🐉🧜🧞🎆🌠🧝🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽🦹🧛🤴👸🎅🤖👽👻🗼🏯🛕⛲🎉🎊💫🔭").map(c=>c.replace(/\uFE0F/g,"")).filter(c=>c.trim()).map(EMO);
+// golden eggs: one for every finished world, a golden animal
+const LEGEND=[["🦄","unicorn"],["🐉","dragon"],["🦋","butterfly"],["🐬","dolphin"],["🦁","lion"],["🐼","panda"],["🐰","bunny"],["🦊","fox"],["🐧","penguin"],["🦒","giraffe"],["🐢","turtle"],["🐙","octopus"],["🦜","parrot"],["🐳","whale"]];
 
 // ---- piece drawings (with dress-up) ----
 let look={hat:"none",col:"#ffffff",glass:"none",neck:"none",pat:"none",treat:"star"};
@@ -90,6 +94,10 @@ const totalStars=()=>WORLDS.reduce((a,w)=>a+prog[w.id].reduce((x,y)=>x+(y||0),0)
 const firstOpen=w=>{const W=WORLDS.find(x=>x.id===w);for(let i=0;i<W.levels.length;i++)if(!prog[w][i])return i;return W.levels.length};
 let eggsSeen=0;try{eggsSeen=+(localStorage.getItem("lcg_eggs")||0)}catch(e){}
 const eggsEarned=()=>Math.min(RARE.length,Math.floor(owned().size/5));
+let goldSeen=[];try{goldSeen=JSON.parse(localStorage.getItem("lcg_gold")||"[]")}catch(e){}
+const saveGold=()=>{try{localStorage.setItem("lcg_gold",JSON.stringify(goldSeen))}catch(e){}};
+const worldDone=w=>w.levels.every((_,i)=>prog[w.id][i]);
+const goldOf=w=>LEGEND[WORLDS.indexOf(w)%LEGEND.length];
 
 // ---- sound ----
 let ac=null;
@@ -116,7 +124,7 @@ function renderHome(){
  $("worlds").querySelectorAll(".world").forEach(b=>b.onclick=()=>{W=WORLDS.find(w=>w.id===b.dataset.w);renderLevels();show("levels")});
  $("modeRace").querySelector(".ic").innerHTML=piece("P",{})+PAWN;
  $("modeMon").querySelector(".ic").innerHTML=piece("P",{hat:look.hat,col:look.col})+piece("R",{evil:1});
- $("stickCount").textContent="("+(owned().size+eggsEarned())+")";
+ $("stickCount").textContent="("+(owned().size+eggsEarned()+goldSeen.length)+")";
 }
 function renderLevels(){
  $("lvTitle").textContent=W.name;
@@ -135,9 +143,9 @@ function renderLevels(){
 }
 function renderBook(){const o=owned(),e=eggsEarned();
  $("bookGrid").innerHTML=[...o].sort((a,b)=>a-b).map(i=>`<div class="stk">${STICK[i]}</div>`).join("")+`<div class="stk no">?</div>`.repeat(Math.max(0,Math.min(STICK.length,tot)-o.size))
-  +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
- $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")))}
-function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare);z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
+  +`<p class="bookh">🌟 Golden stickers <small style="font-size:14px">(finish a whole world)</small></p>`+WORLDS.map(w=>goldSeen.includes(w.id)?`<div class="stk goldst"><span class="ge">${goldOf(w)[0]}</span></div>`:`<div class="stk no goldegg">🥚</div>`).join("")+`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
+ $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")?"rare":s.classList.contains("goldst")?"gold":""))}
+function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare==="rare");$("zoomBig").classList.toggle("gold",rare==="gold");z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
 $("zoom").onclick=()=>$("zoom").classList.remove("on");
 
 // ---- dress up ----
@@ -223,7 +231,7 @@ function win(){
 function lose(msg){$("loseMsg").textContent=msg||"A pawn got home! Try again?";$("loseBack").style.display=G&&G.hist.length?"":"none";$("lose").classList.add("on");sLose();guard(["retry"],700)}
 // mystery egg: one for every 5 stickers
 function maybeEgg(then){
- if(eggsEarned()<=eggsSeen){then();return}
+ if(eggsEarned()<=eggsSeen){const gw=WORLDS.find(w=>worldDone(w)&&!goldSeen.includes(w.id));if(gw)goldEgg(gw,then);else then();return}
  const idx=eggsSeen;let hits=0;
  $("egg").innerHTML=`<svg viewBox="0 0 100 110" width="100%" height="100%"><path d="M50 4C26 4 10 44 10 68c0 22 18 38 40 38s40-16 40-38C90 44 74 4 50 4z" fill="#fff7d1" stroke="#c99a00" stroke-width="4"/><g fill="#ffb3d1"><circle cx="34" cy="50" r="7"/><circle cx="62" cy="36" r="6"/><circle cx="66" cy="74" r="8"/><circle cx="38" cy="86" r="5"/></g><path id="crk" d="" fill="none" stroke="#7a5200" stroke-width="3" stroke-linejoin="round"/></svg>`;
  $("egg").style.display="";$("rarePrize").style.display="none";$("eggDone").style.display="none";$("eggMsg").textContent="A mystery egg! Tap it!";
@@ -232,9 +240,18 @@ function maybeEgg(then){
   e.querySelector("#crk").setAttribute("d",cracks[hits-1]);
   if(hits===3)setTimeout(()=>{e.style.display="none";$("rarePrize").textContent=RARE[idx];$("rarePrize").style.display="block";$("eggMsg").textContent="A rare sticker!";
    $("eggDone").style.display="";guard(["eggDone"],900);eggsSeen=idx+1;try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}confetti();sWin()},300)};
- $("eggDone").onclick=()=>{$("eggOv").classList.remove("on");maybeEgg(then)};
+ $("eggDone").onclick=()=>{$("eggOv").classList.remove("on","goldov");$("rarePrize").classList.remove("gold");maybeEgg(then)};
  $("eggOv").classList.add("on");
 }
+function goldEgg(w,then){let hits=0;const [emo,nm]=goldOf(w);
+ $("egg").innerHTML=`<svg viewBox="0 0 100 110" width="100%" height="100%"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09b00"/></linearGradient></defs><path d="M50 4C26 4 10 44 10 68c0 22 18 38 40 38s40-16 40-38C90 44 74 4 50 4z" fill="url(#gg)" stroke="#b07800" stroke-width="4"/><g fill="#fff" opacity=".9"><path d="M32 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M66 62l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><path d="M44 78l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z"/></g><path id="crk" d="" fill="none" stroke="#7a4a00" stroke-width="3" stroke-linejoin="round"/></svg>`;
+ $("egg").style.display="";$("rarePrize").style.display="none";$("eggDone").style.display="none";$("eggMsg").textContent="A GOLDEN egg for finishing "+w.name+"! Tap it 5 times!";$("eggOv").classList.add("goldov");
+ const cracks=["M40 30l6 5","M40 30l6 5 5-6 6 6","M30 50l10-20 6 5 5-6 6 6","M30 50l10-20 6 5 5-6 6 6 8-4","M16 60l14-10 10-20 6 5 5-6 6 6 8-4 12 6"];
+ $("egg").onclick=()=>{if(hits>=5)return;hits++;sCrack();const e=$("egg");e.classList.remove("hit");e.offsetWidth;e.classList.add("hit");e.querySelector("#crk").setAttribute("d",cracks[hits-1]);
+  if(hits===5)setTimeout(()=>{e.style.display="none";const p=$("rarePrize");p.textContent=emo;p.classList.add("gold");p.style.display="block";$("eggMsg").textContent="A golden "+nm+"!";
+   $("eggDone").style.display="";guard(["eggDone"],1200);goldSeen.push(w.id);saveGold();confetti();setTimeout(confetti,600);sWin();setTimeout(sWin,700)},300)};
+ $("eggDone").onclick=()=>{$("eggOv").classList.remove("on","goldov");$("rarePrize").classList.remove("gold");maybeEgg(then)};
+ $("eggOv").classList.add("on")}
 $("next").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>{if(G.i>=W.levels.length-1){show("home");return}const f=firstOpen(W.id);start(G.i+1<=f+1?G.i+1:f)})};
 $("again").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>start(G.i))};
 $("retry").onclick=()=>{$("lose").classList.remove("on");start(G.i)};
@@ -424,7 +441,7 @@ $("deHome").onclick=()=>{$("duelEnd").classList.remove("on");show("home")};
 {const b=$("reset"),f=$("resetFill");let t=null;
  const stop=()=>{clearTimeout(t);t=null;f.style.transition="transform .2s";f.style.transform="scaleY(0)"};
  b.addEventListener("pointerdown",e=>{e.preventDefault();f.style.transition="transform 3s linear";f.style.transform="scaleY(1)";
-  t=setTimeout(()=>{WORLDS.forEach(w=>prog[w.id]=[]);save();eggsSeen=0;try{localStorage.setItem("lcg_eggs",0)}catch(x){}stop();renderBook();$("resetHint").textContent="All reset! Fresh start 🌱";sLose()},3000)});
+  t=setTimeout(()=>{WORLDS.forEach(w=>prog[w.id]=[]);save();eggsSeen=0;goldSeen=[];saveGold();try{localStorage.setItem("lcg_eggs",0)}catch(x){}stop();renderBook();$("resetHint").textContent="All reset! Fresh start 🌱";sLose()},3000)});
  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{if(t)stop()}));
  b.addEventListener("contextmenu",e=>e.preventDefault());}
 
@@ -438,6 +455,6 @@ $("openBk").onclick=()=>{$("bkCode").value=encode();$("bkIn").value="";$("bkMsg"
 $("bkClose").onclick=()=>{$("bk").classList.remove("on");renderBook()};
 $("bkCopy").onclick=()=>{const c=$("bkCode");c.select();(navigator.clipboard?navigator.clipboard.writeText(c.value):Promise.reject()).then(()=>{$("bkCopy").textContent="Copied ✓"},()=>{$("bkCopy").textContent="Select the text and copy"});setTimeout(()=>$("bkCopy").textContent="Copy code",2500)};
 $("bkRestore").onclick=()=>{const d=decode($("bkIn").value);if(!d){$("bkMsg").textContent="That code doesn't look right. Check it starts with LCG1-";$("bkMsg").style.color="#c0392b";return}
- WORLDS.forEach(w=>{prog[w.id]=d[w.id]||[]});save();eggsSeen=eggsEarned();try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}$("bkCode").value=encode();$("bkMsg").style.color="#2e7d32";$("bkMsg").textContent="Restored! "+owned().size+" stickers are back 🎉";sWin()};
+ WORLDS.forEach(w=>{prog[w.id]=d[w.id]||[]});save();eggsSeen=eggsEarned();goldSeen=WORLDS.filter(worldDone).map(w=>w.id);saveGold();try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}$("bkCode").value=encode();$("bkMsg").style.color="#2e7d32";$("bkMsg").textContent="Restored! "+owned().size+" stickers are back 🎉";sWin()};
 renderHome();
 }

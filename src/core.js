@@ -45,7 +45,8 @@ function nlThreat(lv,s){var d=nlDanger(lv,s);for(var k=0;k<s.ps.length;k++){if(d
 function nlMoves(lv,s){var out=[],en=s.ep.filter(function(x){return x>=0}),occ=s.tr.concat(en);
  s.ps.forEach(function(p,k){legal(lv.types[k],lv.n,p,occ,s.ps.filter(function(_,j){return j!==k})).forEach(function(to){out.push([k,to])})});return out}
 function nlStep(lv,s,k,to){var ps=s.ps.slice();ps[k]=to;var r={ps:ps,tr:s.tr.filter(function(x){return x!==to}),ep:s.ep.map(function(x){return x===to?-1:x})};
- r.won=!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));r.threat=r.won?null:nlThreat(lv,r);r.lost=!!r.threat;return r}
+ // you are only safe if no guard can grab you after this move, also on the very last move
+ r.threat=nlThreat(lv,r);r.lost=!!r.threat;r.won=!r.lost&&!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));return r}
 function nlKey(s){return s.ps.join()+"|"+s.tr.slice().sort().join()+"|"+s.ep.join()}
 function nlSolve(lv,from){var s0=from||{ps:lv.start,tr:lv.treats,ep:lv.epos};s0.d=0;s0.first=null;var q=[s0],seen={},h=0;seen[nlKey(s0)]=1;
  while(h<q.length&&h<200000){var s=q[h++];if(s.d>20)break;var ms=nlMoves(lv,s);for(var i=0;i<ms.length;i++){var r=nlStep(lv,s,ms[i][0],ms[i][1]);r.d=s.d+1;r.first=s.first||ms[i];

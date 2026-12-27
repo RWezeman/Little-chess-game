@@ -235,6 +235,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .cell.danger{background-image:repeating-linear-gradient(45deg,rgba(240,50,40,.5) 0 7px,transparent 7px 14px)}
 .tok.enemy svg{width:86%;height:86%}
 .info{overflow:hidden;text-overflow:ellipsis}
+.goldst .ge{display:inline-block}
+.goldst .ge,.rareprize.gold,#zoomBig.gold{filter:sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08) drop-shadow(0 0 10px #ffd23f)}
+.stk.goldst{background:conic-gradient(from var(--a),#ff6fa5,#ffd23f,#7cc95a,#3fa9f5,#b28dff,#ff6fa5);box-shadow:0 4px 0 #c99a00;animation:spinbg 4s linear infinite}
+.stk.goldegg{border-color:#ffd23f;color:#ffd23f}
+.goldov .card{background:radial-gradient(#fffbe0,#fff 70%);box-shadow:0 10px 0 #c99a00,0 0 40px #ffe26b}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spinbg{to{--a:360deg}}
 #zoom{background:rgba(36,69,42,.55)}
 #zoomBig{font-size:min(62vw,300px);line-height:1;animation:zin .5s cubic-bezier(.2,1.6,.4,1),jig 1.6s .5s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25))}
 #zoomBig.rare{filter:drop-shadow(0 0 30px #ffd23f)}
@@ -321,14 +328,15 @@ function nlThreat(lv,s){var d=nlDanger(lv,s);for(var k=0;k<s.ps.length;k++){if(d
 function nlMoves(lv,s){var out=[],en=s.ep.filter(function(x){return x>=0}),occ=s.tr.concat(en);
  s.ps.forEach(function(p,k){legal(lv.types[k],lv.n,p,occ,s.ps.filter(function(_,j){return j!==k})).forEach(function(to){out.push([k,to])})});return out}
 function nlStep(lv,s,k,to){var ps=s.ps.slice();ps[k]=to;var r={ps:ps,tr:s.tr.filter(function(x){return x!==to}),ep:s.ep.map(function(x){return x===to?-1:x})};
- r.won=!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));r.threat=r.won?null:nlThreat(lv,r);r.lost=!!r.threat;return r}
+ // you are only safe if no guard can grab you after this move, also on the very last move
+ r.threat=nlThreat(lv,r);r.lost=!!r.threat;r.won=!r.lost&&!r.tr.length&&(!lv.cap||r.ep.every(function(x){return x<0}));return r}
 function nlKey(s){return s.ps.join()+"|"+s.tr.slice().sort().join()+"|"+s.ep.join()}
 function nlSolve(lv,from){var s0=from||{ps:lv.start,tr:lv.treats,ep:lv.epos};s0.d=0;s0.first=null;var q=[s0],seen={},h=0;seen[nlKey(s0)]=1;
  while(h<q.length&&h<200000){var s=q[h++];if(s.d>20)break;var ms=nlMoves(lv,s);for(var i=0;i<ms.length;i++){var r=nlStep(lv,s,ms[i][0],ms[i][1]);r.d=s.d+1;r.first=s.first||ms[i];
   if(r.won)return{par:r.d,first:r.first};if(r.lost)continue;var kk=nlKey(r);if(!seen[kk]){seen[kk]=1;q.push(r)}}}return{par:-1,first:null}}
 
 var NEW={"RR": ["4|Rb1 Rd1|c3 d3|", "4|Rb1 Ra1|a3 d1|", "4|Rd1 Rb1|b3 b2 d4|", "5|Rc1 Ra2|b1 c2 c5|", "5|Rb2 Re1|b5 e3 a4|", "5|Rb2 Rc1|e1 a2 b4 a1|", "5|Ra1 Rd4|b4 c2 b5 e1|", "6|Rf1 Rb1|f4 e2 d2 d5|", "6|Re5 Ra2|a5 c1 c3 d5 c4|", "5|Rc1 Rb1||e5", "6|Rd1 Rf1||b6 a6", "6|Rc1 Rf1|c3 f2|a6", "5|Re1 Rc1||d5 e5 b5", "5|Rc1 Re1|b3 d4|d5 a5", "5|Re1 Rd1|c2 d3 e2|d5 c5"], "Q": ["4|Qb3|d3|", "4|Qd3|b3|", "4|Qb2|d4 a4|", "5|Qb1|c2 c5|", "5|Qa3|a2 a4 b2|", "5|Qb3|c5 e3 d4|", "6|Qd1|d3 b4 f3 d2|", "6|Qd6|d1 c4 e5 e2|", "6|Qc6|d2 f5 e4 f1 b1|", "5|Qe1||b5", "6|Qb1||a6 b6", "6|Qd1|f4 a4|e6 c6", "7|Qe1||a7 a6 b7", "8|Qa1||a8 f8 f7", "8|Qa1|c5 g3|b8 c8 c7"], "N": ["4|Nc3|d1|", "5|Nb4|c2|", "5|Ne3|c2|", "5|Ne2|c3 b1|", "5|Na2|c2|", "5|Nb4|c2 b5|", "5|Nb3|d4 c3|", "6|Nc2|e2 b1 c3|", "6|Nd3|c3 a4 f4|", "6|Ne2|c3 f6 a6 e4|", "6|Nd1||d6", "6|Nf1||d6", "6|Nc1|e2|c6", "7|Nd1||f6 f7", "8|Nc1|d6|d8 d7"], "K": ["4|Ka4|a3|", "4|Kb1|b3|", "4|Ka2|a3 b2|", "4|Kb3|d2 c1|", "5|Kd5|d2 c5|", "5|Kc2|d4 c4 e4|", "5|Ka4|b3 c4 d2|", "5|Ke1|e2 b2 e3 d2|", "4|Ka1||a4", "6|Ka1||b6", "5|Kd1|d3|d5", "6|Ke1||e5 d6"], "M": ["5|Re2 Ba1|Re4 Ba3|", "5|Ra2 Ba1|Re2 Bc1 Bd4|", "5|Rc2 Nd2|Ra1 Na5 Re1|", "5|Bb2 Nd1|Ba3 Nc2 Nb5|", "5|Rd1 Ba2|Rb1 Bd5 Bc4 Re1|", "6|Qf1 Na1|Qe5 Nb5 Qb1 Qb2|", "6|Rf2 Ne2|Rc2 Nd4 Nc3 Nb4|", "6|Re1 Ka2|Rc4 Kb3 Kb1 Rd5|", "6|Rd2 Bf2 Nc2|Ra5 Bd4 Nb3 Ra3 Ra1|", "6|Rc1 Ba1|Rd2|c6 d6", "6|Qa1 Nc1|Qf2|d6 f6", "6|Bd1 Ne1|Bd3 Na3|a6", "5|Rd1 Nc1|Rc2 Nc3|a5 c5", "6|Rd1 Bf1|Rf4 Bc2|c6 f6", "6|Qc1 Ne1|Qd3 Na2|d6 a6"], "BB": ["4|Ba1 Bd1|c3 a4|", "4|Bc1 Bb1|d2 d3|", "4|Bc1 Bd1|d2 a4 b4|", "5|Be1 Bb1|b2 e4|", "5|Ba1 Bd1|c3 e2 a5|", "5|Be1 Bd1|d2 e2 b2|", "5|Be1 Bb1|c3 d5 e5 a2|", "6|Be1 Bb1|e5 e4 d6 c2|", "6|Ba1 Bb1|d6 b5 c3 c6|", "6|Ba1 Bb1|e5 f3 a5 f5 b6|", "6|Bc1 Bf1||b6", "6|Ba1 Bd1|f2 f3|f6", "7|Ba1 Bb1||f7 b7", "8|Ba1 Bh1||c8 g8", "8|Bg1 Bb1|a5 a2|a8 f8"]};
-var NL={"NS": ["5|Rb3|d4|Bd2|d", "5|Rc2|d2 b5|Ba3|d", "5|Rc2|c1 b3|Bc4 Bc3|d", "5|Bd4|e3 e5|Rb3|d", "5|Be1|b2 c5|Pb4 Nc4|d", "6|Rd1|b1 a6 f6|Ba3 Nb3|d", "6|Bb2|d2 e5 c1|Nf4 Nb5|d", "6|Qf6|f5 a6 f3|Na5 Nc4|d", "6|Nb4|d6 f6|Pb3 Pc4|d", "6|Rc4|f1 a1 f3|Nf4 Be4 Bb6|", "6|Qc3|f3 d1 f5|Bd3 Nb2 Rb4|", "6|Nd3|c1 c3 f5|Bf2 Re2|"], "NF": ["5|Rc3||Nc4 Bd3|dc", "5|Rc2||Bc3 Nd2|dc", "5|Qe2||Nb5 Bd4|dc", "5|Bd1||Rb3 Pc4|dc", "6|Ra3||Ba2 Na4 Bb6|c", "6|Qc1||Rf4 Na3 Bf6|c", "6|Bd2||Rb6 Pb4 Na3|c", "6|Rb3|c2|Na6 Be2 Bc6|c", "6|Qa3|d2|Bd3 Nb4 Nd4|c", "6|Na4||Pa5 Rc5|c", "6|Rb3||Pb5 Nd3 Bd2 Pe5|c", "6|Qd1||Nd3 Pc3 Pb4 Re2|c"], "NR": ["5|Rb1|c5|Nc3|d", "5|Ra2|e1|Nb4 Be5|d", "5|Bc4|e2|Rd4|d", "5|Qe4|e3|Nc2 Re2|d", "6|Rf3|d1 e2|Pe4 Bc5|", "6|Bd1|f5 b1|Nc3 Pc4|", "6|Nc4|e2|Re4 Pa3|", "6|Qb4|d3 c2|Bd6 Nb5 Bc4|", "6|Rc3|e4 c4|Nd2 Nd5 Na5|", "6|Qb6|d6 b4|Pb5 Rc5 Re6|"], "NP": ["5|Rb5 Re1|b1|Bd2|d", "5|Re5 Ba4|c4|Ra5|d", "5|Rb4 Nd2|e2|Pc3 Pd5|d", "6|Re6 Bb6|c2 e3|Nf4 Nc4|", "6|Qf5 Nb6|c2 a1|Bb4 Rd5|", "6|Rf6 Re2|e1 b3|Pf3 Nd3|", "6|Be4 Ba1|f3 a4|Re5 Pc6|", "6|Rb1 Ne5|d3 b2|Bf6 Bc3 Pa6|", "6|Qa4 Bf2|f6 b4|Pb5 Pa6 Re3|", "6|Ra5 Bd4 Na4|c3 d1|Ra2 Pf5 Pb6|"], "NW": ["5|Ra1|c5|Ba5 Na2|", "5|Be1|c5|Nb3 Ne5|", "5|Qe1|d5|Rb5 Ra4 Nb3|", "6|Re1|d6|Bd4 Ba3 Bb3|", "6|Nf1|d6|Pf6 Ba5|", "6|Bd1|c6|Pd6 Pc5 Ra3|", "6|Qc1|d6|Bc2 Rf3 Pa4 Re2|", "6|Rc1|e6 d6|Nf3 Be2 Na5|", "6|Kb1|f6|Nd3 Bd6|", "6|Qb1|f6 a6|Pb4 Ne4 Bc4 Re2|"]};
+var NL={"NS": ["5|Rd1|e2|Bd2|d", "5|Rc5|a5 e4|Ne3|d", "5|Re5|c5 c2|Be3 Ba2|d", "5|Be3|a3 d2|Rb4|d", "5|Bc4|c2 b3|Rd3 Rb5|d", "6|Rd2|f1 b6 b4|Bf3 Pc4|d", "6|Bc2|e2 f1 f3|Ra6 Rd3|d", "6|Qa1|f3 e5 d2|Nb4 Ne2|d", "6|Ne3|c1 d4|Pe6 Ba5|d", "6|Rb2|a1 b3 f1|Be5 Nd6 Nc3|", "6|Qc4|f1 a1 f3|Nf4 Be4 Bb6|", "6|Nd3|d5 c1 e4|Bf6 Rf4|"], "NF": ["5|Rd3||Bd5 Nb3|dc", "5|Ra2||Nb2 Pa4|dc", "5|Qa5||Rc3 Bd2|dc", "5|Bd2||Na3 Re3|dc", "6|Rf4||Bc3 Pc6 Pf6|c", "6|Qe2||Nb2 Rb5 Ba6|c", "6|Be5||Rc3 Rb4 Nb2|c", "6|Ra6|b5|Nf5 Pc5 Nb3|c", "6|Qa6|b3|Nb6 Re6 Nd6|c", "6|Nc1||Pa5 Re5|c", "6|Rc1||Na3 Pa4 Nb4 Bc3|c", "6|Qf5||Nb4 Pa3 Pe5 Re3|c"], "NR": ["5|Rc1|e2|Nd3|d", "5|Rc4|e5|Bd5 Nb5|d", "5|Bc5|a5|Rc3|d", "5|Qd3|e3|Nc5 Rd2|d", "6|Rc1|b3 a5|Bd4 Nd3|", "6|Bd6|d4 c3|Rb6 Re3|", "6|Ne6|a4|Rc6 Pc5|", "6|Qb1|e5 d4|Rf6 Bc2 Ra2|", "6|Rf4|a1 f1|Pe6 Be2 Nd3|", "6|Qd3|b6 f2|Re3 Bc4 Be6|"], "NP": ["5|Rc4 Rb3|e4|Bd5|d", "5|Rb2 Ba5|c3|Ra3|d", "5|Rc4 Nb5|c1|Pb4 Be2|d", "6|Rb1 Bc3|d1 a1|Rc4 Pc6|", "6|Qd2 Nf4|f1 b5|Rd6 Rc4|", "6|Re1 Rd5|a2 a6|Bc4 Ne4|", "6|Bd5 Be1|a2 b6|Nf2 Nc3|", "6|Re2 Nc5|e4 f5|Ba3 Pe5 Pf6|", "6|Qe2 Bd5|a6 d1|Nc3 Na2 Pa3|", "6|Rd3 Ba3 Nb6|e4 f4|Rd6 Pf3 Rb2|"], "NW": ["5|Rd1|c5|Be4 Bc3|", "5|Bb1|d5|Rc4 Nb3|", "5|Qb1|d5|Re3 Ra4 Be5|", "6|Ra1|d6|Nc3 Na2 Pa3|", "6|Na1|b6|Bc2 Pa5|", "6|Bf1|e6|Rc6 Nb3 Pf3|", "6|Qe1|f6|Pd6 Rf3 Pa5 Nb3|", "6|Ra1|d6 f6|Nb2 Bd2 Pe4|", "6|Ka1|d6|Bb3 Ba2|", "6|Qc1|f6 d6|Pc4 Ra2 Bd4 Bb3|"]};
 var WORLDS=[
  {id:"R",name:"Rook",ic:"R",levels:["4|a1|a4|", "4|a1|d1|", "4|d4|d1|", "4|b2|b4 d2|", "4|a1|a4 d4|", "4|a4|c4 c1|", "5|c3|c5 a3 e3|", "5|a1|e1 e5 a5|", "5|c1|a2 e4 c5|", "5|e5|a5 a1 c3|", "6|a1|f6 b3 e2|", "6|c3|a6 f1 c6 f3|", "6|a1|a6 f6 f1 b4|", "5|a1||c5", "5|e1||a5", "7|Ra1||a7 g7", "8|Ra1||a8 h8", "8|Ra1|a5|a8 f8", "8|Rc1||c7 h7 c8", "8|Re1|a2 d2|d8 a8"]},
  {id:"B",name:"Bishop",ic:"B",levels:["4|a1|c3|", "4|c1|a3|", "4|b1|d3|", "4|a1|b2 d4|", "4|d1|a4|", "5|c1|a3 e3|", "5|a1|c3 e5|", "5|c3|a1 e1 a5 e5|", "5|a1|e3 c5|", "5|b1|e4 a2 d5|", "6|c1|f4 a3 d6|", "6|a1|f6 b6 f2 c3|", "6|d1|a4 f3 c6|", "5|Bd1||c5", "5|e1||b5", "6|Bc1||b6", "7|Bd1||e7", "6|c1|e3 b4|d6", "8|Bc1||d8 f8", "8|Bb1|c6|g8 c8"]},
@@ -349,8 +357,12 @@ var ORDER=["R","B","BB","RR","Q","N","K","M"];
 <script>
 {
 const $=id=>document.getElementById(id);
-const STICK=[..."🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨"].filter((c,i,a)=>c.trim()&&!/[️‍]/.test(c)&&a.indexOf(c)===i);
-const RARE=[..."🧚🐉🧜🧞🎆🌠🏆🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽"].filter(c=>c.trim()&&!/[️‍]/.test(c));
+const SEG=s=>typeof Intl!=="undefined"&&Intl.Segmenter?[...new Intl.Segmenter().segment(s)].map(g=>g.segment):[...s];
+const EMO=c=>/\p{Emoji_Presentation}/u.test(c)?c:c+"\uFE0F";
+const STICK=SEG("🐣🦋🍓🌈🐞🌻🐸🍉🦄🐢🍒🐝🌷🐰🍦🐙🦊🍄🐬🎈🐨🍭🦒🌟🐧🍩🦁🚂🐳🧁🐼🍌🦜🌸🐠🎀🐯🍪🦔🎠🐮🐵🐔🦉🐴🦓🐘🦛🐿🦩🦚🐌🐛🐚🌵🌴🍀🍁🌙⛄🍎🍐🍊🍋🍇🥝🍑🥕🌽🥨🧀🍕🧃🍿🎂🍬🍫🚲🚁🚀⛵🏰🎪🎨🎸🥁🎺🧸🪁🪀⚽🏀🎾🛝🎡👑💎🔮🪄🧩🦖🦕🐲🐊🦭🦦🦥🐇🦢🦚🐞🐾🌍🌞🪐☁️🌊🦀🦞🦐🦑🐡🦈🐋🦫🦘🦙🐐🐑🐓🦃🐕🐈🐹🐭🐻🥥🍍🥭🫐🍈🦬🐗🐺🐱🐶🐷🐸🐤🦆🦅🦇🐜🦗🕷🦂🐍🦎🦐🐡🦀🍏🍅🍆🥑🥦🥒🌶🍠🥐🥯🥞🧇🍔🍟🌭🌮🌯🥗🍝🍜🍣🍤🍙🍘🍥🥮🍡🥟🥠🍰🍮🍯🥛☕🍵🧋🎃🎄🎋🎍🎎🎏🎐🎑🧧🎟🎫🏅🥇🥈🥉🏆⚾🥎🏐🏈🏉🎱🪃🛼🛹🛷⛸🥌🎿🛶🚤🛥🚢✈🚂🚃🚌🚎🚑🚒🚓🚕🚗🚙🛻🚚🚜🏎🛵🚨").map(c=>c.replace(/\uFE0F/g,"")).filter((c,i,a)=>c.trim()&&a.indexOf(c)===i).map(EMO);
+const RARE=SEG("🧚🐉🧜🧞🎆🌠🧝🎁🪅🛸🧙🦸🪩🌌🎢🌋🗻🏝🎇🗽🦹🧛🤴👸🎅🤖👽👻🗼🏯🛕⛲🎉🎊💫🔭").map(c=>c.replace(/\uFE0F/g,"")).filter(c=>c.trim()).map(EMO);
+// golden eggs: one for every finished world, a golden animal
+const LEGEND=[["🦄","unicorn"],["🐉","dragon"],["🦋","butterfly"],["🐬","dolphin"],["🦁","lion"],["🐼","panda"],["🐰","bunny"],["🦊","fox"],["🐧","penguin"],["🦒","giraffe"],["🐢","turtle"],["🐙","octopus"],["🦜","parrot"],["🐳","whale"]];
 
 // ---- piece drawings (with dress-up) ----
 let look={hat:"none",col:"#ffffff",glass:"none",neck:"none",pat:"none",treat:"star"};
@@ -439,6 +451,10 @@ const totalStars=()=>WORLDS.reduce((a,w)=>a+prog[w.id].reduce((x,y)=>x+(y||0),0)
 const firstOpen=w=>{const W=WORLDS.find(x=>x.id===w);for(let i=0;i<W.levels.length;i++)if(!prog[w][i])return i;return W.levels.length};
 let eggsSeen=0;try{eggsSeen=+(localStorage.getItem("lcg_eggs")||0)}catch(e){}
 const eggsEarned=()=>Math.min(RARE.length,Math.floor(owned().size/5));
+let goldSeen=[];try{goldSeen=JSON.parse(localStorage.getItem("lcg_gold")||"[]")}catch(e){}
+const saveGold=()=>{try{localStorage.setItem("lcg_gold",JSON.stringify(goldSeen))}catch(e){}};
+const worldDone=w=>w.levels.every((_,i)=>prog[w.id][i]);
+const goldOf=w=>LEGEND[WORLDS.indexOf(w)%LEGEND.length];
 
 // ---- sound ----
 let ac=null;
@@ -465,7 +481,7 @@ function renderHome(){
  $("worlds").querySelectorAll(".world").forEach(b=>b.onclick=()=>{W=WORLDS.find(w=>w.id===b.dataset.w);renderLevels();show("levels")});
  $("modeRace").querySelector(".ic").innerHTML=piece("P",{})+PAWN;
  $("modeMon").querySelector(".ic").innerHTML=piece("P",{hat:look.hat,col:look.col})+piece("R",{evil:1});
- $("stickCount").textContent="("+(owned().size+eggsEarned())+")";
+ $("stickCount").textContent="("+(owned().size+eggsEarned()+goldSeen.length)+")";
 }
 function renderLevels(){
  $("lvTitle").textContent=W.name;
@@ -484,9 +500,9 @@ function renderLevels(){
 }
 function renderBook(){const o=owned(),e=eggsEarned();
  $("bookGrid").innerHTML=[...o].sort((a,b)=>a-b).map(i=>`<div class="stk">${STICK[i]}</div>`).join("")+`<div class="stk no">?</div>`.repeat(Math.max(0,Math.min(STICK.length,tot)-o.size))
-  +`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
- $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")))}
-function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare);z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
+  +`<p class="bookh">🌟 Golden stickers <small style="font-size:14px">(finish a whole world)</small></p>`+WORLDS.map(w=>goldSeen.includes(w.id)?`<div class="stk goldst"><span class="ge">${goldOf(w)[0]}</span></div>`:`<div class="stk no goldegg">🥚</div>`).join("")+`<p class="bookh">🥚 Rare stickers</p>`+RARE.map((x,i)=>i<e?`<div class="stk rare">${x}</div>`:`<div class="stk no">🥚</div>`).join("");
+ $("bookGrid").querySelectorAll(".stk:not(.no)").forEach(s=>s.onclick=()=>zoom(s.textContent,s.classList.contains("rare")?"rare":s.classList.contains("goldst")?"gold":""))}
+function zoom(e,rare){const z=$("zoom");$("zoomBig").textContent=e;$("zoomBig").classList.toggle("rare",rare==="rare");$("zoomBig").classList.toggle("gold",rare==="gold");z.classList.remove("on");z.offsetWidth;z.classList.add("on");sGet()}
 $("zoom").onclick=()=>$("zoom").classList.remove("on");
 
 // ---- dress up ----
@@ -572,7 +588,7 @@ function win(){
 function lose(msg){$("loseMsg").textContent=msg||"A pawn got home! Try again?";$("loseBack").style.display=G&&G.hist.length?"":"none";$("lose").classList.add("on");sLose();guard(["retry"],700)}
 // mystery egg: one for every 5 stickers
 function maybeEgg(then){
- if(eggsEarned()<=eggsSeen){then();return}
+ if(eggsEarned()<=eggsSeen){const gw=WORLDS.find(w=>worldDone(w)&&!goldSeen.includes(w.id));if(gw)goldEgg(gw,then);else then();return}
  const idx=eggsSeen;let hits=0;
  $("egg").innerHTML=`<svg viewBox="0 0 100 110" width="100%" height="100%"><path d="M50 4C26 4 10 44 10 68c0 22 18 38 40 38s40-16 40-38C90 44 74 4 50 4z" fill="#fff7d1" stroke="#c99a00" stroke-width="4"/><g fill="#ffb3d1"><circle cx="34" cy="50" r="7"/><circle cx="62" cy="36" r="6"/><circle cx="66" cy="74" r="8"/><circle cx="38" cy="86" r="5"/></g><path id="crk" d="" fill="none" stroke="#7a5200" stroke-width="3" stroke-linejoin="round"/></svg>`;
  $("egg").style.display="";$("rarePrize").style.display="none";$("eggDone").style.display="none";$("eggMsg").textContent="A mystery egg! Tap it!";
@@ -581,9 +597,18 @@ function maybeEgg(then){
   e.querySelector("#crk").setAttribute("d",cracks[hits-1]);
   if(hits===3)setTimeout(()=>{e.style.display="none";$("rarePrize").textContent=RARE[idx];$("rarePrize").style.display="block";$("eggMsg").textContent="A rare sticker!";
    $("eggDone").style.display="";guard(["eggDone"],900);eggsSeen=idx+1;try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}confetti();sWin()},300)};
- $("eggDone").onclick=()=>{$("eggOv").classList.remove("on");maybeEgg(then)};
+ $("eggDone").onclick=()=>{$("eggOv").classList.remove("on","goldov");$("rarePrize").classList.remove("gold");maybeEgg(then)};
  $("eggOv").classList.add("on");
 }
+function goldEgg(w,then){let hits=0;const [emo,nm]=goldOf(w);
+ $("egg").innerHTML=`<svg viewBox="0 0 100 110" width="100%" height="100%"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09b00"/></linearGradient></defs><path d="M50 4C26 4 10 44 10 68c0 22 18 38 40 38s40-16 40-38C90 44 74 4 50 4z" fill="url(#gg)" stroke="#b07800" stroke-width="4"/><g fill="#fff" opacity=".9"><path d="M32 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M66 62l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><path d="M44 78l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z"/></g><path id="crk" d="" fill="none" stroke="#7a4a00" stroke-width="3" stroke-linejoin="round"/></svg>`;
+ $("egg").style.display="";$("rarePrize").style.display="none";$("eggDone").style.display="none";$("eggMsg").textContent="A GOLDEN egg for finishing "+w.name+"! Tap it 5 times!";$("eggOv").classList.add("goldov");
+ const cracks=["M40 30l6 5","M40 30l6 5 5-6 6 6","M30 50l10-20 6 5 5-6 6 6","M30 50l10-20 6 5 5-6 6 6 8-4","M16 60l14-10 10-20 6 5 5-6 6 6 8-4 12 6"];
+ $("egg").onclick=()=>{if(hits>=5)return;hits++;sCrack();const e=$("egg");e.classList.remove("hit");e.offsetWidth;e.classList.add("hit");e.querySelector("#crk").setAttribute("d",cracks[hits-1]);
+  if(hits===5)setTimeout(()=>{e.style.display="none";const p=$("rarePrize");p.textContent=emo;p.classList.add("gold");p.style.display="block";$("eggMsg").textContent="A golden "+nm+"!";
+   $("eggDone").style.display="";guard(["eggDone"],1200);goldSeen.push(w.id);saveGold();confetti();setTimeout(confetti,600);sWin();setTimeout(sWin,700)},300)};
+ $("eggDone").onclick=()=>{$("eggOv").classList.remove("on","goldov");$("rarePrize").classList.remove("gold");maybeEgg(then)};
+ $("eggOv").classList.add("on")}
 $("next").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>{if(G.i>=W.levels.length-1){show("home");return}const f=firstOpen(W.id);start(G.i+1<=f+1?G.i+1:f)})};
 $("again").onclick=()=>{$("win").classList.remove("on");maybeEgg(()=>start(G.i))};
 $("retry").onclick=()=>{$("lose").classList.remove("on");start(G.i)};
@@ -773,7 +798,7 @@ $("deHome").onclick=()=>{$("duelEnd").classList.remove("on");show("home")};
 {const b=$("reset"),f=$("resetFill");let t=null;
  const stop=()=>{clearTimeout(t);t=null;f.style.transition="transform .2s";f.style.transform="scaleY(0)"};
  b.addEventListener("pointerdown",e=>{e.preventDefault();f.style.transition="transform 3s linear";f.style.transform="scaleY(1)";
-  t=setTimeout(()=>{WORLDS.forEach(w=>prog[w.id]=[]);save();eggsSeen=0;try{localStorage.setItem("lcg_eggs",0)}catch(x){}stop();renderBook();$("resetHint").textContent="All reset! Fresh start 🌱";sLose()},3000)});
+  t=setTimeout(()=>{WORLDS.forEach(w=>prog[w.id]=[]);save();eggsSeen=0;goldSeen=[];saveGold();try{localStorage.setItem("lcg_eggs",0)}catch(x){}stop();renderBook();$("resetHint").textContent="All reset! Fresh start 🌱";sLose()},3000)});
  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{if(t)stop()}));
  b.addEventListener("contextmenu",e=>e.preventDefault());}
 
@@ -787,7 +812,7 @@ $("openBk").onclick=()=>{$("bkCode").value=encode();$("bkIn").value="";$("bkMsg"
 $("bkClose").onclick=()=>{$("bk").classList.remove("on");renderBook()};
 $("bkCopy").onclick=()=>{const c=$("bkCode");c.select();(navigator.clipboard?navigator.clipboard.writeText(c.value):Promise.reject()).then(()=>{$("bkCopy").textContent="Copied ✓"},()=>{$("bkCopy").textContent="Select the text and copy"});setTimeout(()=>$("bkCopy").textContent="Copy code",2500)};
 $("bkRestore").onclick=()=>{const d=decode($("bkIn").value);if(!d){$("bkMsg").textContent="That code doesn't look right. Check it starts with LCG1-";$("bkMsg").style.color="#c0392b";return}
- WORLDS.forEach(w=>{prog[w.id]=d[w.id]||[]});save();eggsSeen=eggsEarned();try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}$("bkCode").value=encode();$("bkMsg").style.color="#2e7d32";$("bkMsg").textContent="Restored! "+owned().size+" stickers are back 🎉";sWin()};
+ WORLDS.forEach(w=>{prog[w.id]=d[w.id]||[]});save();eggsSeen=eggsEarned();goldSeen=WORLDS.filter(worldDone).map(w=>w.id);saveGold();try{localStorage.setItem("lcg_eggs",eggsSeen)}catch(x){}$("bkCode").value=encode();$("bkMsg").style.color="#2e7d32";$("bkMsg").textContent="Restored! "+owned().size+" stickers are back 🎉";sWin()};
 renderHome();
 }
 
